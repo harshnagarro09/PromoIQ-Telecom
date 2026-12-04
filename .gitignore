@@ -1,0 +1,27 @@
+# Presentations / Office files
+*.pptx
+*.ppt
+*.docx
+*.xlsx
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Local artifacts
+screenshots/
+_saved_versions/
+
+# Env / logs
+.env
+.env.*
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

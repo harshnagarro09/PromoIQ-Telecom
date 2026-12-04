@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-page text-ink font-sans antialiased; font-size: 13.5px; }
+  * { @apply border-line; }
+}
+
+@layer components {
+  .card { @apply bg-white border border-line rounded-card; }
+  .card-title { @apply text-[14px] font-semibold text-ink; }
+  .card-sub { @apply text-[12.5px] text-ink-muted; }
+  .label-caps { @apply text-label uppercase font-semibold text-ink-muted; }
+  .th { @apply text-label uppercase font-semibold text-ink-muted text-left px-3.5 py-2.5 whitespace-nowrap; }
+  .td { @apply px-3.5 py-2.5 align-top; }
+  .num { font-variant-numeric: tabular-nums; }
+  /* Line the first/last table column up with the card header padding (px-4). */
+  .th:first-child, .td:first-child { padding-left: 1rem; }
+  .th:last-child, .td:last-child { padding-right: 1rem; }
+}
+
+.recharts-text { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+.recharts-cartesian-axis-tick-value { fill: #6B6B6B; font-size: 11px; }
+.recharts-tooltip-wrapper { outline: none; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #CBD2DA; border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
