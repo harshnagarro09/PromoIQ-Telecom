@@ -10,7 +10,7 @@ export function DeltaChip({ text, positive, good }: { text: string; positive: bo
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[12px] font-semibold num",
+        "inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold num",
         good ? "bg-teal-50 text-teal-700" : "bg-danger-50 text-danger-700",
       )}
     >
@@ -30,14 +30,14 @@ export function KpiInfo({ name, align = "left" }: { name: string; align?: "left"
       <span
         role="tooltip"
         className={cn(
-          "pointer-events-none absolute top-5 z-40 hidden w-72 rounded-md border border-line bg-white p-3 text-left text-[12.5px] font-normal normal-case tracking-normal text-ink shadow-lg group-hover/info:block",
+          "pointer-events-none absolute top-5 z-40 hidden w-72 rounded-md border border-line bg-white p-3 text-left text-[11.5px] font-normal normal-case tracking-normal text-ink shadow-lg group-hover/info:block",
           align === "left" ? "left-1/2 -translate-x-1/2" : "right-0",
         )}
       >
         <span className="block font-semibold">{k.name}</span>
         <span className="mt-1 block text-ink-muted">{k.definition}</span>
-        <span className="mt-2 block text-[11.5px] text-ink"><b>How it's worked out:</b> {k.formula}</span>
-        <span className="mt-2 block text-[11.5px] text-ink-muted"><b className="text-ink">Data source:</b> {k.source}</span>
+        <span className="mt-2 block text-[10.5px] text-ink"><b>How it's worked out:</b> {k.formula}</span>
+        <span className="mt-2 block text-[10.5px] text-ink-muted"><b className="text-ink">Data source:</b> {k.source}</span>
       </span>
     </span>
   );
@@ -70,7 +70,7 @@ export function KpiCard({ label, value, kpi, delta, sub, tone = "default", size 
       onKeyDown={onClick ? (e) => (e.key === "Enter" || e.key === " ") && onClick() : undefined}
       className={cn(
         "card flex min-w-0 flex-col items-start text-left",
-        size === "md" ? "px-4 py-3.5" : "px-3 py-2.5",
+        size === "md" ? "px-4 py-3" : "px-3 py-2.5",
         onClick && "cursor-pointer transition-shadow hover:border-slate-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40",
         className,
       )}
@@ -83,7 +83,7 @@ export function KpiCard({ label, value, kpi, delta, sub, tone = "default", size 
       <div
         className={cn(
           "mt-1 font-semibold leading-none tracking-tight num",
-          size === "md" ? "text-[23px]" : "text-[18px]",
+          size === "md" ? "text-[22px]" : "text-[17px]",
           tone === "amber" && "text-amber-600",
           tone === "red" && "text-danger",
           tone === "teal" && "text-teal-700",
@@ -92,7 +92,7 @@ export function KpiCard({ label, value, kpi, delta, sub, tone = "default", size 
         {value}
       </div>
       {(delta || sub) && (
-        <div className={cn("flex flex-wrap items-center gap-1.5 text-[12px] text-ink-muted", size === "md" ? "mt-2" : "mt-1.5")}>
+        <div className={cn("flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted", size === "md" ? "mt-2" : "mt-1.5")}>
           {delta && <DeltaChip {...delta} />}
           {sub}
         </div>
@@ -103,7 +103,7 @@ export function KpiCard({ label, value, kpi, delta, sub, tone = "default", size 
 }
 
 export function KpiRow({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{children}</div>;
+  return <div className={cn("grid grid-cols-2 gap-3", React.Children.count(children) === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4")}>{children}</div>;
 }
 
 export function AiChip({ label = "AI generated" }: { label?: string }) {
@@ -130,7 +130,7 @@ export function ConfidencePill({ value }: { value: number }) {
       <div className="h-1.5 w-10 overflow-hidden rounded-full bg-slate-200">
         <div className={cn("h-full rounded-full", pct >= 80 ? "bg-teal" : pct >= 70 ? "bg-amber" : "bg-danger")} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-[13px] font-semibold num">{pct}%</span>
+      <span className="text-[12px] font-semibold num">{pct}%</span>
     </div>
   );
 }
@@ -146,7 +146,7 @@ export function ProgressBar({ value, max = 1, tone = "navy", className }: { valu
 }
 
 export function EmptyState({ text }: { text: string }) {
-  return <div className="rounded-md border border-dashed border-line px-4 py-8 text-center text-[13.5px] text-ink-muted">{text}</div>;
+  return <div className="rounded-md border border-dashed border-line px-4 py-8 text-center text-[12.5px] text-ink-muted">{text}</div>;
 }
 
 export function Toaster() {
@@ -157,7 +157,7 @@ export function Toaster() {
         <div
           key={t.id}
           className={cn(
-            "pointer-events-auto flex max-w-sm items-start gap-2 rounded-lg px-3.5 py-2.5 text-[13.5px] text-white shadow-lg",
+            "pointer-events-auto flex max-w-sm items-start gap-2 rounded-lg px-3.5 py-2.5 text-[12.5px] text-white shadow-lg",
             t.tone === "teal" ? "bg-teal-700" : t.tone === "red" ? "bg-danger-700" : "bg-navy",
           )}
         >
@@ -172,7 +172,7 @@ export function Toaster() {
 /** Recharts tooltip wrapper styled like our cards. */
 export function ChartTooltip({ title, rows }: { title?: React.ReactNode; rows: { label: string; value: React.ReactNode; color?: string }[] }) {
   return (
-    <div className="rounded-md border border-line bg-white px-3 py-2 text-[13px] shadow-md">
+    <div className="rounded-md border border-line bg-white px-3 py-2 text-[12px] shadow-md">
       {title && <div className="mb-1 font-semibold text-ink">{title}</div>}
       {rows.map((r) => (
         <div key={r.label} className="flex items-center justify-between gap-4">
@@ -189,7 +189,7 @@ export function ChartTooltip({ title, rows }: { title?: React.ReactNode; rows: {
 
 export function Legend({ items }: { items: { label: string; color: string; outline?: boolean; hint?: string }[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-ink-muted">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-ink-muted">
       {items.map((i) => (
         <span key={i.label} className="flex items-center gap-1.5">
           <span

@@ -19,9 +19,9 @@ export interface Filters {
   periods: string[];
 }
 export type FilterKey = keyof Filters;
-export const ALL_FILTERS: FilterKey[] = ["markets", "segments", "mechanics", "payments"];
+export const ALL_FILTERS: FilterKey[] = ["markets", "mechanics", "payments"];
 export const POST_EVENT_FILTERS: FilterKey[] = [...ALL_FILTERS, "campaigns", "periods"];
-export const PLAN_FILTERS: FilterKey[] = ["markets", "segments", "mechanics"];
+export const PLAN_FILTERS: FilterKey[] = ["markets", "mechanics"];
 
 export const EMPTY_FILTERS: Filters = { markets: [], segments: [], mechanics: [], payments: [], campaigns: [], periods: [] };
 

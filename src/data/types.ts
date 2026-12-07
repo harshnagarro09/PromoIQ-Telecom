@@ -52,6 +52,8 @@ export interface Competitor {
   markets: string[];
   intro_price: number;
   top_speed: string;
+  /** Years the rival locks its price (5 = 5-year guarantee, 0 = flat pricing, null = not published). */
+  price_lock_years?: number | null;
 }
 
 export interface Plan {
@@ -88,7 +90,7 @@ export interface OfferMechanic {
   promo_months: number;
 }
 
-export type ObjectiveId = "max-connects" | "defend" | "switchers" | "attach" | "cox-launch" | "new-movers";
+export type ObjectiveId = "max-connects" | "new-customers";
 export interface Objective {
   id: ObjectiveId;
   name: string;
@@ -108,7 +110,7 @@ export interface Channel {
 }
 
 export type CampaignStatus = "completed" | "in-flight" | "recommended" | "needs-attention" | "accepted" | "rejected";
-export type CampaignTag = "Targets fiber entry" | "Cox launch market" | "New-mover hotspot" | "Low penetration";
+export type CampaignTag = "Targets fiber entry" | "New-market launch" | "New-mover hotspot" | "Low penetration";
 
 /** Where new customers pay their Spectrum bill. */
 export interface PaymentChannel {

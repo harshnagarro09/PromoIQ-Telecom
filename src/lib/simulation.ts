@@ -68,13 +68,6 @@ export interface Guardrails {
 }
 export const DEFAULT_GUARDRAILS: Guardrails = { minRoi: 0.15, maxUtil: 0.9, minArpu: 40, maxPayback: 24 };
 
-/** Only five Cox markets benefit from the Cox-launch objective. */
-function objectiveMultiplier(objective: ObjectiveId, market: Market) {
-  const base = objectiveById(objective).multiplier;
-  if (objective === "cox-launch" && market.footprint !== "Cox") return 0.85;
-  return base;
-}
-
 export function liftConnects(i: SimInput): number {
   const mech = mechanicById(i.mechanic_id);
   const seg = segmentById(i.segment_id);
@@ -83,7 +76,7 @@ export function liftConnects(i: SimInput): number {
     Math.sqrt(i.budget / 100000) *
     Math.pow((i.discount_depth * 100) / 20, 0.6) *
     mech.multiplier *
-    objectiveMultiplier(i.objective, i.market) *
+    objectiveById(i.objective).multiplier *
     Math.min(i.weeks / 8, 1.3) *
     seg.response_multiplier
   );
@@ -129,11 +122,11 @@ export function checkGuardrails(o: SimOutput, g: Guardrails): Breach[] {
   const out: Breach[] = [];
   const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
   if (o.roi < g.minRoi)
-    out.push({ key: "minRoi", message: `Predicted promo ROI ${(o.roi * 100).toFixed(1)}% is below the minimum of ${pct(g.minRoi)}.` });
+    out.push({ key: "minRoi", message: `Predicted return on promo spend ${(o.roi * 100).toFixed(1)}% is below the minimum of ${pct(g.minRoi)}.` });
   if (o.utilAfter > g.maxUtil)
-    out.push({ key: "maxUtil", message: `Predicted install capacity ${pct(o.utilAfter)} exceeds the maximum of ${pct(g.maxUtil)}.` });
+    out.push({ key: "maxUtil", message: `Predicted technician install load ${pct(o.utilAfter)} exceeds the maximum of ${pct(g.maxUtil)}.` });
   if (o.arpu < g.minArpu)
-    out.push({ key: "minArpu", message: `ARPU at connect $${o.arpu.toFixed(2)} is below the minimum of $${g.minArpu}.` });
+    out.push({ key: "minArpu", message: `Monthly bill (ARPU) $${o.arpu.toFixed(2)} is below the minimum of $${g.minArpu}.` });
   if (o.payback > g.maxPayback)
     out.push({ key: "maxPayback", message: `Payback of ${o.payback.toFixed(1)} months exceeds the maximum of ${g.maxPayback} months.` });
   return out;

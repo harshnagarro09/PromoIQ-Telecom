@@ -3,7 +3,7 @@ import { Segmented } from "@/components/ui/select";
 import { ALL_FILTERS, type FilterKey } from "@/lib/filters";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/state/AppContext";
-import { FilterBar } from "./FilterBar";
+import { FilterBar } from "./FilterBar";
 
 export function PageShell({
   title,
@@ -30,10 +30,10 @@ export function PageShell({
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-20 bg-white">
-        <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-3.5">
+        <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-3">
           <div className="min-w-0">
-            <h1 className="text-[18px] font-semibold leading-tight text-ink">{title}</h1>
-            <p className="mt-0.5 truncate text-[13px] text-ink-muted">{subtitle}</p>
+            <h1 className="text-[17px] font-semibold leading-tight text-ink">{title}</h1>
+            <p className="mt-0.5 truncate text-[12px] text-ink-muted">{subtitle}</p>
           </div>
           <div className="flex shrink-0 items-center gap-3">
             {showFy && (
@@ -50,7 +50,9 @@ export function PageShell({
         </div>
         {showFilters && <FilterBar scope={filterScope} />}
       </header>
-      <main className={cn("flex-1 space-y-5 px-6 py-5", contentClassName)}>{children}</main>
+      <main className={cn("flex-1 space-y-4 px-6 py-4", contentClassName)}>
+        {children}
+      </main>
     </div>
   );
 }

@@ -17,10 +17,10 @@ export interface AdvisorAnswer {
 export const SUGGESTED_QUESTIONS = [
   "Best offer for $250K in the next 4 weeks?",
   "Which market is most at risk from a new fiber launch?",
-  "Best mechanic for winning switchers in Cox markets?",
+  "Best mechanic for winning switchers in new markets?",
   "Lift Internet + Mobile attach 10% – best config?",
   "Which campaigns are cannibalising each other?",
-  "Prepaid card vs Price Guarantee – which drives better 90-day stay?",
+  "Prepaid card vs Price Guarantee – which adds connections more efficiently?",
 ];
 
 const fy26 = () => summarizeCampaigns(COMPLETED.filter((c) => c.fy === 2026));
@@ -96,16 +96,16 @@ function coxSwitchers(): AdvisorAnswer {
   const phx = INFLIGHT.find((c) => c.market_id === "phoenix");
   const ph = phx ? inflightHealth(phx) : null;
   const lv = marketById("lasvegas");
-  const lock = simulate({ market: lv, mechanic_id: "price-lock", plan_id: "internet-500", segment_id: "switchers", objective: "cox-launch", discount_depth: 0.35, promo_months: 24, weeks: 8, budget: 310000, new_to_spectrum_only: true });
-  const intro = simulate({ market: lv, mechanic_id: "intro-price", plan_id: "internet-500", segment_id: "switchers", objective: "cox-launch", discount_depth: 0.53, promo_months: 12, weeks: 8, budget: 310000, new_to_spectrum_only: true });
+  const lock = simulate({ market: lv, mechanic_id: "price-lock", plan_id: "internet-500", segment_id: "switchers", objective: "max-connects", discount_depth: 0.35, promo_months: 24, weeks: 8, budget: 310000, new_to_spectrum_only: true });
+  const intro = simulate({ market: lv, mechanic_id: "intro-price", plan_id: "internet-500", segment_id: "switchers", objective: "max-connects", discount_depth: 0.53, promo_months: 12, weeks: 8, budget: 310000, new_to_spectrum_only: true });
   return {
     text: [
-      "**Recommendation: use the 2-year Price Guarantee for switchers in Cox markets, limited to new-to-Spectrum households.**",
+      "**Recommendation: use the 2-year Price Guarantee for switchers in new markets, limited to new-to-Spectrum households.**",
       "",
       "Why:",
-      ...byMech.map((x) => `- **Cox results so far:** ${x}`),
-      ph && phx ? `- **Live warning:** ${phx.name} (intro price) is at ${fmtPct(ph.ovp)} of planned orders, so deep intro pricing alone is not converting Cox switchers.` : "",
-      `- **Simulated in Las Vegas at $310K over 8 weeks:** a Price Guarantee gives ${fmtPct(lock.roi)} ROI with ${fmtPct(lock.leakage)} subsidy leakage, against ${fmtPct(intro.roi)} ROI and $${intro.arpu.toFixed(0)} ARPU for the $40 Year-1 price. The Price Guarantee keeps ARPU at $${lock.arpu.toFixed(0)}.`,
+      ...byMech.map((x) => `- **Results so far:** ${x}`),
+      ph && phx ? `- **Live warning:** ${phx.name} (intro price) is at ${fmtPct(ph.ovp)} of planned orders, so deep intro pricing alone is not converting switchers.` : "",
+      `- **Modeled in Las Vegas at $310K over 8 weeks:** a Price Guarantee gives ${fmtPct(lock.roi)} ROI with ${fmtPct(lock.leakage)} subsidy leakage, against ${fmtPct(intro.roi)} ROI and $${intro.arpu.toFixed(0)} ARPU for the $40 Year-1 price. The Price Guarantee keeps ARPU at $${lock.arpu.toFixed(0)}.`,
       "",
       `**Alternative:** if volume matters more than value, keep the intro price and pair it with the Internet + Mobile bundle (4% early-disconnect rate).`,
     ].filter(Boolean).join("\n"),
@@ -119,7 +119,7 @@ function attach(): AdvisorAnswer {
   const bundles = s.metrics.filter((m) => m.campaign.mechanic_id === "bundle-credit");
   const bundleAttach = bundles.reduce((a, m) => a + m.campaign.actual!.mobile_attach_connects, 0) / bundles.reduce((a, m) => a + m.campaignConnects, 0);
   const extra = Math.round(s.campaignConnects * (target - s.attach));
-  const sd = simulate({ market: marketById("sandiego"), mechanic_id: "bundle-credit", plan_id: "internet-500", segment_id: "mobile-first", objective: "attach", discount_depth: 0.53, promo_months: 24, weeks: 8, budget: 260000, new_to_spectrum_only: true });
+  const sd = simulate({ market: marketById("sandiego"), mechanic_id: "bundle-credit", plan_id: "internet-500", segment_id: "mobile-first", objective: "max-connects", discount_depth: 0.53, promo_months: 24, weeks: 8, budget: 260000, new_to_spectrum_only: true });
   return {
     text: [
       `**Recommendation: run the Internet + Mobile bundle (2 Unlimited lines $60/mo, 2-year Price Guarantee) on Internet 500, aimed at mobile-first households, in Los Angeles and San Diego: 8 weeks at about $260K each.**`,
@@ -168,10 +168,10 @@ function giftVsLock(): AdvisorAnswer {
   const char = INFLIGHT.find((c) => c.mechanic_id === "gift-card");
   return {
     text: [
-      "**The Price Guarantee drives clearly better 90-day stay than prepaid cards. Prefer it for customers you want to keep.**",
+      "**The Price Guarantee adds broadband connections more efficiently than prepaid cards. Prefer it for new-customer acquisition.**",
       "",
-      gift && lock ? `- **FY2026 results:** Price Guarantee had ${fmtPct(lock.stay)} 90-day stay and ${fmtPct(lock.roi)} ROI, against ${fmtPct(gift.stay)} and ${fmtPct(gift.roi)} for prepaid cards.` : "",
-      `- **Early disconnects:** prepaid cards carry the highest early-disconnect rate (${fmtPct(mechanicById("gift-card").early_disconnect_rate, 0)}), because customers can take the card and leave. A Price Guarantee rewards staying (${fmtPct(mechanicById("price-lock").early_disconnect_rate, 0)}).`,
+      gift && lock ? `- **FY2026 results:** Price Guarantee returned ${fmtPct(lock.roi)} ROI on ${fmtNum(lock.net)} new connections, against ${fmtPct(gift.roi)} on ${fmtNum(gift.net)} for prepaid cards.` : "",
+      "- **Why:** a prepaid card pays out at install and attracts many households that would have connected anyway; a Price Guarantee gives a standing reason to choose Spectrum over fiber and 5G rivals.",
       char ? `- **Live evidence:** ${char.name} is leaking 41% of connects to households that would have bought at full price (critical alert #A-2038).` : "",
       "",
       "**Alternative:** if a prepaid card is needed in Spectrum stores or door-to-door, cut it to $100, pay it after day 90, and limit it to new-to-Spectrum households.",
@@ -189,7 +189,7 @@ function general(): AdvisorAnswer {
       `- Lead-to-order conversion is ${fmtPct(s.conversion)} against the 30% target.`,
       `- The top mechanic is ${mechanicPerformance(s)[0].mechanic.name}, and the top-opportunity market is ${[...MARKET_SCORES].sort((a, b) => b.score - a.score)[0].market.name}.`,
       "",
-      "I can answer questions about offers, markets at risk, mechanics, attach, cannibalisation and retention quality. Try one of the suggested questions below.",
+      "I can answer questions about offers, markets at risk, mechanics, attach, cannibalisation and incremental connections. Try one of the suggested questions below.",
     ].join("\n"),
     confidence: 0.7,
   };
@@ -197,7 +197,7 @@ function general(): AdvisorAnswer {
 
 export function cannedAnswer(question: string, upcoming: Campaign[], alerts: Alert[]): AdvisorAnswer {
   const q = question.toLowerCase();
-  if (/(gift|prepaid).*(lock|guarantee)|(lock|guarantee).*(gift|prepaid)|90-day|stay/.test(q)) return giftVsLock();
+  if (/(gift|prepaid).*(lock|guarantee)|(lock|guarantee).*(gift|prepaid)|efficien/.test(q)) return giftVsLock();
   if (/cannibal|overlap|each other|conflict/.test(q)) return cannibalisation(upcoming);
   if (/attach|mobile|bundle/.test(q)) return attach();
   if (/cox|switcher/.test(q)) return coxSwitchers();

@@ -16,7 +16,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-[4vh] z-50 max-h-[92vh] w-full max-w-[620px] -translate-x-1/2 overflow-y-auto rounded-xl bg-white shadow-xl focus:outline-none",
+        "fixed left-1/2 top-[14vh] z-50 max-h-[80vh] w-full max-w-[620px] -translate-x-1/2 overflow-y-auto rounded-xl bg-white shadow-xl focus:outline-none",
         className,
       )}
       {...props}
@@ -37,7 +37,7 @@ export const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn("text-[16px] font-semibold text-ink", className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn("text-[15px] font-semibold text-ink", className)} {...props} />
 ));
 DialogTitle.displayName = "DialogTitle";
 
@@ -45,6 +45,6 @@ export const DialogDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn("text-[13px] text-ink-muted", className)} {...props} />
+  <DialogPrimitive.Description ref={ref} className={cn("text-[12px] text-ink-muted", className)} {...props} />
 ));
 DialogDescription.displayName = "DialogDescription";

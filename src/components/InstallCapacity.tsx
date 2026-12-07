@@ -30,11 +30,11 @@ export function InstallCapacity({ marketId, note, className }: { marketId: strin
         <div className="grid grid-cols-[36px_repeat(6,1fr)] gap-1">
           <div />
           {INSTALL_WINDOWS.map((w) => (
-            <div key={w} className="pb-0.5 text-center text-[11.5px] text-ink-muted">{w}</div>
+            <div key={w} className="pb-0.5 text-center text-[10.5px] text-ink-muted">{w}</div>
           ))}
           {grid.map((row, d) => (
             <React.Fragment key={WEEKDAYS[d]}>
-              <div className="flex items-center text-[12px] font-medium text-ink-muted">{WEEKDAYS[d]}</div>
+              <div className="flex items-center text-[11px] font-medium text-ink-muted">{WEEKDAYS[d]}</div>
               {row.map((u, k) => {
                 const band = capacityBand(u);
                 const st = BAND_STYLE[band];
@@ -42,7 +42,7 @@ export function InstallCapacity({ marketId, note, className }: { marketId: strin
                   <div
                     key={k}
                     title={`${WEEKDAYS[d]} ${INSTALL_WINDOWS[k]}: ${fmtPct(u, 0)} booked (${band})`}
-                    className="flex h-7 items-center justify-center rounded text-[11.5px] font-semibold num"
+                    className="flex h-7 items-center justify-center rounded text-[10.5px] font-semibold num"
                     style={{ background: st.bg, color: st.fg }}
                   >
                     {Math.round(u * 100)}%

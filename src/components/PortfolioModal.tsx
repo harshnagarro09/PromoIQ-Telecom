@@ -74,8 +74,8 @@ export function PortfolioModal({
         <div className="space-y-5 px-6 py-5">
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h4 className="text-[13.5px] font-semibold">ROI performance distribution</h4>
-              <span className="text-[12px] text-ink-muted">Click a tier to see its campaigns</span>
+              <h4 className="text-[12.5px] font-semibold">ROI performance distribution</h4>
+              <span className="text-[11px] text-ink-muted">Click a tier to see its campaigns</span>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               {tiers.map((t) => {
@@ -88,8 +88,8 @@ export function PortfolioModal({
                     className={cn("rounded-lg border p-3 text-left transition-shadow hover:shadow-sm", st.box)}
                   >
                     <div className="flex items-center justify-between">
-                      <span className={cn("text-[13.5px] font-semibold", st.title)}>{t.label}</span>
-                      <span className={cn("flex items-center gap-1 text-[16px] font-semibold num", st.title)}>
+                      <span className={cn("text-[12.5px] font-semibold", st.title)}>{t.label}</span>
+                      <span className={cn("flex items-center gap-1 text-[15px] font-semibold num", st.title)}>
                         {t.items.length}
                         <ChevronDown className={cn("size-3.5 transition-transform", isOpen && "rotate-180")} />
                       </span>
@@ -97,14 +97,14 @@ export function PortfolioModal({
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
                       <div className={cn("h-full rounded-full", st.bar)} style={{ width: `${(t.items.length / n) * 100}%` }} />
                     </div>
-                    <div className={cn("mt-1.5 text-[12px]", st.title)}>
+                    <div className={cn("mt-1.5 text-[11px]", st.title)}>
                       {t.range} · {fmtPct(t.items.length / n)} of campaigns
                     </div>
                     {isOpen && (
                       <ul className="mt-2 space-y-1 border-t border-black/5 pt-2">
-                        {t.items.length === 0 && <li className="text-[12.5px] text-ink-muted">No campaigns in this tier</li>}
+                        {t.items.length === 0 && <li className="text-[11.5px] text-ink-muted">No campaigns in this tier</li>}
                         {t.items.map((m) => (
-                          <li key={m.campaign.id} className="flex justify-between gap-2 text-[12.5px]">
+                          <li key={m.campaign.id} className="flex justify-between gap-2 text-[11.5px]">
                             <span className="truncate text-ink">{m.campaign.name}</span>
                             <span className="shrink-0 font-semibold num">{fmtPct(m.roi)}</span>
                           </li>
@@ -118,7 +118,7 @@ export function PortfolioModal({
           </section>
 
           <section>
-            <h4 className="mb-2 text-[13.5px] font-semibold">Campaign classification</h4>
+            <h4 className="mb-2 text-[12.5px] font-semibold">Campaign classification</h4>
             <div className="grid grid-cols-3 gap-2.5">
               {[
                 { label: "Successful", icon: CheckCircle2, n: successful.length, hint: "Met or beat predicted ROI", tone: "teal" as Tone },
@@ -126,18 +126,18 @@ export function PortfolioModal({
                 { label: "Failed", icon: Flag, n: failed.length, hint: "Negative ROI", tone: "red" as Tone },
               ].map((c) => (
                 <div key={c.label} className={cn("rounded-lg border p-3", TONE[c.tone].box)}>
-                  <div className={cn("flex items-center gap-1.5 text-[13px] font-semibold", TONE[c.tone].title)}>
+                  <div className={cn("flex items-center gap-1.5 text-[12px] font-semibold", TONE[c.tone].title)}>
                     <c.icon className="size-3.5" /> {c.label}
                   </div>
-                  <div className={cn("mt-1.5 text-[21px] font-semibold num", TONE[c.tone].title)}>{c.n}</div>
-                  <div className={cn("text-[12px]", TONE[c.tone].title)}>{c.hint}</div>
+                  <div className={cn("mt-1.5 text-[20px] font-semibold num", TONE[c.tone].title)}>{c.n}</div>
+                  <div className={cn("text-[11px]", TONE[c.tone].title)}>{c.hint}</div>
                 </div>
               ))}
             </div>
           </section>
 
           <section>
-            <h4 className="mb-2 text-[13.5px] font-semibold">Incrementality achieved</h4>
+            <h4 className="mb-2 text-[12.5px] font-semibold">Incrementality achieved</h4>
             <div className="grid grid-cols-3 gap-2.5">
               {[
                 { label: "High (over 60%)", items: incHigh, bar: "bg-teal" },
@@ -146,7 +146,7 @@ export function PortfolioModal({
               ].map((c) => (
                 <div key={c.label} className="rounded-lg border border-line bg-page/40 p-3">
                   <div className="label-caps">{c.label}</div>
-                  <div className="mt-1 text-[19px] font-semibold num">{c.items.length}</div>
+                  <div className="mt-1 text-[18px] font-semibold num">{c.items.length}</div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200">
                     <div className={cn("h-full rounded-full", c.bar)} style={{ width: `${(c.items.length / n) * 100}%` }} />
                   </div>
@@ -155,11 +155,11 @@ export function PortfolioModal({
             </div>
           </section>
 
-          <div className="rounded-lg border border-info/30 bg-info-50 px-4 py-3 text-[13px] text-info-700">
+          <div className="rounded-lg border border-info/30 bg-info-50 px-4 py-3 text-[12px] text-info-700">
             <span className="font-semibold">Key finding: </span>
             {keyFinding}
           </div>
-          <div className="rounded-lg border border-teal/40 bg-teal-50 px-4 py-3 text-[13px] text-teal-700">
+          <div className="rounded-lg border border-teal/40 bg-teal-50 px-4 py-3 text-[12px] text-teal-700">
             <span className="font-semibold">Learning: </span>
             {learning}
           </div>

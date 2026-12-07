@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CHANNELS, COMPLETED, INFLIGHT, MARKETS, MECHANICS, PAYMENT_CHANNELS, SEGMENTS, lowestCompetitorPrice } from "@/data";
+import { CHANNELS, COMPLETED, INFLIGHT, MARKETS, MECHANICS, PAYMENT_CHANNELS, SEGMENTS, lowestCompetitorPrice, PLANS } from "@/data";
 import type { Campaign } from "@/data/types";
 import { attributeChannels } from "@/lib/attribution";
 import { projectCompleted, projectInflight } from "@/lib/payment";
@@ -36,8 +36,8 @@ export function useAnalytics() {
 // ---------------------------------------------------------------------------
 // Breakdown at any level (market / offer mechanic / segment / channel)
 // ---------------------------------------------------------------------------
-export type Level = "campaign" | "market" | "mechanic" | "segment" | "channel" | "payment";
-export const LEVEL_LABEL: Record<Level, string> = { campaign: "Campaign", market: "Market", mechanic: "Offer type", segment: "Customer segment", channel: "Sales channel", payment: "Payment method" };
+export type Level = "campaign" | "market" | "plan" | "mechanic" | "segment" | "channel" | "payment";
+export const LEVEL_LABEL: Record<Level, string> = { campaign: "Campaign", market: "Market", plan: "Broadband plan", mechanic: "Offer type", segment: "Customer segment", channel: "Sales channel", payment: "Payment method" };
 
 interface Fact { key: string; invest: number; net: number; rev: number; connects: number; incremental: number; orders: number; leads: number; leadQ: number; campaignIds: string[] }
 
@@ -70,7 +70,7 @@ function facts(campaigns: Campaign[], s: PortfolioSummary, level: Level, payment
       key: a.channel, invest: a.spend, net: a.net, rev: a.revenue24m, connects: a.connects, incremental: a.incremental,
       orders: a.orders, leads: a.leads, leadQ: a.lead_quality * a.leads, campaignIds: [a.campaign_id],
     }));
-  const keyOf = (c: Campaign) => (level === "campaign" ? c.id : level === "market" ? c.market_id : level === "mechanic" ? c.mechanic_id : c.segment_id);
+  const keyOf = (c: Campaign) => (level === "campaign" ? c.id : level === "market" ? c.market_id : level === "plan" ? c.plan_id : level === "mechanic" ? c.mechanic_id : c.segment_id);
   return s.metrics.map((m) => ({
     key: keyOf(m.campaign), invest: m.investment, net: m.net, rev: m.revenue24m, connects: m.campaignConnects, incremental: m.incremental,
     orders: m.campaign.actual!.orders, leads: m.campaign.actual!.leads, leadQ: 0, campaignIds: [m.campaign.id],
@@ -97,7 +97,11 @@ export interface BreakdownRow {
 function labelOf(level: Level, key: string, campaigns: Campaign[]): { label: string; sub?: string } {
   if (level === "market") {
     const m = MARKETS.find((x) => x.id === key)!;
-    return { label: m.name, sub: `${m.region} · ${m.footprint}` };
+    return { label: m.name, sub: `${m.region}` };
+  }
+  if (level === "plan") {
+    const p = PLANS.find((x) => x.id === key)!;
+    return { label: p.name, sub: `$${p.year1_price}/mo Year-1 · ${p.speed_mbps >= 1000 ? `${p.speed_mbps / 1000} Gig` : `${p.speed_mbps} Mbps`}` };
   }
   if (level === "mechanic") return { label: MECHANICS.find((x) => x.id === key)!.name };
   if (level === "segment") return { label: SEGMENTS.find((x) => x.id === key)!.name };

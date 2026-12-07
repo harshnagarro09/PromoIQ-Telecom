@@ -5,7 +5,9 @@ import type { Channel, Competitor, Objective, OfferMechanic, PaymentChannel, Pla
  * Internet 100 / 500 / 1 Gig / 2 Gig with Year-1 prices of $30 / $40 / $60 / $80, a free Unlimited
  * Mobile line for a year, Internet + Mobile bundles with a 2-year Price Guarantee, Advanced WiFi ($10/mo)
  * and Invincible WiFi (5G backup), no contracts and no data caps.
- * Standard (post-Year-1) rates are not published, so `list_price` values are DEMO ASSUMPTIONS.
+ * Standard (post-Year-1) rates are from Spectrum's broadband disclosure ($50 / $85 / $105 / $125). Competitor prices and
+ * price-lock terms follow public rate cards (Nov-Dec 2026). Savings Guarantee, free Unlimited line and 2-3 year
+ * bundle guarantees mirror Spectrum's current promotions.
  * Every volume and financial figure in the app is fictional.
  */
 
@@ -16,19 +18,19 @@ export const APP_LAST_SCAN = "2026-09-15T22:00";
 export const REGIONS: Region[] = ["West", "Central", "Southeast", "Northeast"];
 
 export const PLANS: Plan[] = [
-  { id: "internet-100", name: "Internet 100", speed_mbps: 100, list_price: 65, year1_price: 30 },
+  { id: "internet-100", name: "Internet 100", speed_mbps: 100, list_price: 50, year1_price: 30 },
   { id: "internet-500", name: "Internet 500", speed_mbps: 500, list_price: 85, year1_price: 40 },
   { id: "internet-gig", name: "Internet 1 Gig", speed_mbps: 1000, list_price: 105, year1_price: 60 },
   { id: "internet-2gig", name: "Internet 2 Gig", speed_mbps: 2000, list_price: 125, year1_price: 80 },
 ];
 
 export const SEGMENTS: Segment[] = [
-  { id: "switchers", name: "Price-sensitive switchers", share_of_traffic: 0.24, price_sensitivity: "High", bundle_propensity: 0.28, response_multiplier: 1.15, top_tier_viewed: "internet-100", best_offer: "Internet 500 at the $40 Year-1 price + free Unlimited Mobile line", expected_lift_pp: 3.8 },
-  { id: "speed", name: "Speed seekers and gamers", share_of_traffic: 0.14, price_sensitivity: "Low", bundle_propensity: 0.22, response_multiplier: 0.95, top_tier_viewed: "internet-gig", best_offer: "Free upgrade to Internet 1 Gig with Advanced WiFi", expected_lift_pp: 2.1 },
+  { id: "switchers", name: "Competitor switchers", share_of_traffic: 0.24, price_sensitivity: "High", bundle_propensity: 0.28, response_multiplier: 1.15, top_tier_viewed: "internet-100", best_offer: "Internet 500 at the $40 Year-1 price + free Unlimited Mobile line", expected_lift_pp: 3.8 },
+  { id: "speed", name: "Speed upgrade shoppers", share_of_traffic: 0.14, price_sensitivity: "Low", bundle_propensity: 0.22, response_multiplier: 0.95, top_tier_viewed: "internet-gig", best_offer: "Free upgrade to Internet 1 Gig with Advanced WiFi", expected_lift_pp: 2.1 },
   { id: "movers", name: "New movers", share_of_traffic: 0.17, price_sensitivity: "Med", bundle_propensity: 0.35, response_multiplier: 1.2, top_tier_viewed: "internet-500", best_offer: "Mover offer: Internet 500 $40/mo + waived pro installation", expected_lift_pp: 4.6 },
-  { id: "mobile-first", name: "Mobile-first households", share_of_traffic: 0.15, price_sensitivity: "Med", bundle_propensity: 0.62, response_multiplier: 1.0, top_tier_viewed: "internet-500", best_offer: "Internet + Mobile bundle with 2-year Price Guarantee", expected_lift_pp: 3.1 },
-  { id: "families", name: "Families and heavy users", share_of_traffic: 0.18, price_sensitivity: "Med", bundle_propensity: 0.48, response_multiplier: 1.05, top_tier_viewed: "internet-gig", best_offer: "Internet 1 Gig with Advanced WiFi included", expected_lift_pp: 2.7 },
-  { id: "wfh", name: "Work-from-home", share_of_traffic: 0.12, price_sensitivity: "Low", bundle_propensity: 0.3, response_multiplier: 0.9, top_tier_viewed: "internet-gig", best_offer: "Invincible WiFi (5G backup + battery) included", expected_lift_pp: 1.9 },
+  { id: "mobile-first", name: "Internet + Mobile shoppers", share_of_traffic: 0.15, price_sensitivity: "Med", bundle_propensity: 0.62, response_multiplier: 1.0, top_tier_viewed: "internet-500", best_offer: "Internet + Mobile bundle with 2-year Price Guarantee", expected_lift_pp: 3.1 },
+  { id: "families", name: "Multi-device households", share_of_traffic: 0.18, price_sensitivity: "Med", bundle_propensity: 0.48, response_multiplier: 1.05, top_tier_viewed: "internet-gig", best_offer: "Internet 1 Gig with Advanced WiFi included", expected_lift_pp: 2.7 },
+  { id: "wfh", name: "Work-from-home households", share_of_traffic: 0.12, price_sensitivity: "Low", bundle_propensity: 0.3, response_multiplier: 0.9, top_tier_viewed: "internet-gig", best_offer: "Invincible WiFi (5G backup + battery) included", expected_lift_pp: 1.9 },
 ];
 
 export const MECHANICS: OfferMechanic[] = [
@@ -39,17 +41,15 @@ export const MECHANICS: OfferMechanic[] = [
   { id: "waived-install", name: "Waived pro installation", short: "Waived install", multiplier: 0.85, early_disconnect_rate: 0.07, cost_model: "Professional installation fee waived", promo_months: 12 },
   { id: "free-router", name: "WiFi upgrade", short: "WiFi upgrade", multiplier: 0.8, early_disconnect_rate: 0.06, cost_model: "Advanced WiFi ($10/mo) or Invincible WiFi included for 12 months", promo_months: 12 },
   { id: "bundle-credit", name: "Internet + Mobile bundle", short: "Mobile bundle", multiplier: 1.1, early_disconnect_rate: 0.04, cost_model: "2 Unlimited lines $60/mo, 2-year Price Guarantee, Switch & save credit", promo_months: 24 },
+  { id: "free-mobile", name: "Free Unlimited Mobile line", short: "Free Mobile line", multiplier: 1.1, early_disconnect_rate: 0.05, cost_model: "1 Unlimited line free for 12 months with any Internet plan (about $360 value)", promo_months: 12 },
+  { id: "savings-guarantee", name: "$1,000 Savings Guarantee", short: "Savings Guarantee", multiplier: 1.05, early_disconnect_rate: 0.04, cost_model: "Switching 2+ lines from Verizon, AT&T or T-Mobile: $1,000 first-year savings or Spectrum covers the difference", promo_months: 12 },
   { id: "referral", name: "Referral credit", short: "Referral", multiplier: 0.9, early_disconnect_rate: 0.045, cost_model: "Bill credit to referrer and new customer", promo_months: 12 },
   { id: "new-mover", name: "Mover offer", short: "Mover offer", multiplier: 1.25, early_disconnect_rate: 0.07, cost_model: "Year-1 price + waived pro installation at move-in", promo_months: 12 },
 ];
 
 export const OBJECTIVES: Objective[] = [
-  { id: "max-connects", name: "Maximise incremental connects", multiplier: 1.0 },
-  { id: "defend", name: "Defend market vs fiber / 5G", multiplier: 0.95 },
-  { id: "switchers", name: "Win switchers", multiplier: 1.05 },
-  { id: "attach", name: "Grow Internet + Mobile attach", multiplier: 0.92 },
-  { id: "cox-launch", name: "Support Cox market launch", multiplier: 1.1 },
-  { id: "new-movers", name: "Capture new movers", multiplier: 1.08 },
+  { id: "max-connects", name: "Increase connections", multiplier: 1.0 },
+  { id: "new-customers", name: "New customer acquisition", multiplier: 1.0 },
 ];
 
 /** Acquisition channels. `leads_per_k` = qualified leads per $1K, `conversion` = relative lead-to-order rate. */
@@ -66,15 +66,15 @@ export const CHANNELS: Channel[] = [
 ];
 
 /**
- * Competitors are FICTIONAL brands, each modelled on a type of rival Spectrum meets locally.
- * Intro prices are illustrative.
+ * Rival providers Spectrum meets locally. Entry prices and price-lock years follow public rate cards
+ * (Dec 2026); which markets each serves is a demo assumption.
  */
 export const COMPETITORS: Competitor[] = [
-  { id: "fiberco", name: "FiberCo", type: "fiber", profile: "National telco fiber", markets: ["la", "dfw", "austin", "charlotte", "columbus", "milwaukee", "stlouis", "sandiego", "okc", "tampa"], intro_price: 55, top_speed: "5 Gig" },
-  { id: "velo", name: "Velo Fiber", type: "fiber", profile: "Regional telco fiber", markets: ["nyc", "tampa", "la", "phoenix", "lasvegas", "omaha"], intro_price: 50, top_speed: "2 Gig" },
-  { id: "summit", name: "Summit Fiber", type: "fiber", profile: "Independent fiber overbuilder", markets: ["austin", "charlotte", "omaha"], intro_price: 65, top_speed: "8 Gig" },
-  { id: "airlink", name: "AirLink 5G", type: "5g-home", profile: "Wireless carrier 5G home Internet", markets: ["la", "dfw", "nyc", "tampa", "austin", "phoenix", "lasvegas", "sandiego", "columbus", "charlotte", "stlouis"], intro_price: 50, top_speed: "415 Mbps" },
-  { id: "orbitnet", name: "OrbitNet", type: "satellite", profile: "Low-earth-orbit satellite", markets: ["okc", "omaha", "stlouis", "milwaukee", "phoenix"], intro_price: 120, top_speed: "250 Mbps" },
+  { id: "fiberco", name: "AT&T Fiber", type: "fiber", profile: "National telco fiber, price lock", markets: ["la", "dfw", "austin", "charlotte", "columbus", "milwaukee", "stlouis", "sandiego", "okc", "tampa"], intro_price: 50, top_speed: "5 Gig", price_lock_years: null },
+  { id: "velo", name: "Verizon Fios", type: "fiber", profile: "Telco fiber, 3-5 year guarantee", markets: ["nyc", "tampa", "la", "phoenix", "lasvegas", "omaha"], intro_price: 40, top_speed: "5 Gig", price_lock_years: 5 },
+  { id: "summit", name: "Google Fiber", type: "fiber", profile: "Fiber, flat pricing, no promos", markets: ["austin", "charlotte", "omaha"], intro_price: 70, top_speed: "8 Gig", price_lock_years: 0 },
+  { id: "airlink", name: "T-Mobile Home Internet", type: "5g-home", profile: "Wireless carrier 5G home Internet", markets: ["la", "dfw", "nyc", "tampa", "austin", "phoenix", "lasvegas", "sandiego", "columbus", "charlotte", "stlouis"], intro_price: 50, top_speed: "498 Mbps", price_lock_years: 5 },
+  { id: "orbitnet", name: "Starlink", type: "satellite", profile: "Low-earth-orbit satellite", markets: ["okc", "omaha", "stlouis", "milwaukee", "phoenix"], intro_price: 55, top_speed: "200 Mbps", price_lock_years: 0 },
 ];
 
 export const COMPETITOR_TYPE_LABEL: Record<string, string> = {

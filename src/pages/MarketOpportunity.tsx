@@ -1,14 +1,15 @@
 import * as React from "react";
+import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Segmented } from "@/components/ui/select";
+import { Info } from "lucide-react";
 import { ChartTooltip, EmptyState, KpiCard, KpiRow, Legend } from "@/components/shared";
-import { COMPETITORS, MARKET_TYPE_LABEL, MARKETS, ZIP_CLUSTERS, lowestCompetitorPrice, marketById } from "@/data";
+import { COMPETITORS, COMPETITOR_TYPE_LABEL, COMPLETED, MARKET_TYPE_LABEL, MARKETS, ZIP_CLUSTERS, lowestCompetitorPrice, marketById, mechanicById, planById } from "@/data";
 import type { MarketType, ZipCluster } from "@/data/types";
-import { fmtCompact, fmtNum, fmtPct } from "@/lib/format";
-import { marketTotals, type Approach, type MarketOpportunity as MO } from "@/lib/kpis";
-import { cn } from "@/lib/utils";
+import { fmtCompact, fmtNum, fmtPct, fmtUSD, fmtUSDFull } from "@/lib/format";
+import { marketTotals, summarizeCampaigns, type MarketOpportunity as MO } from "@/lib/kpis";
+import { cn, groupBy, sum } from "@/lib/utils";
 import { useApp } from "@/state/AppContext";
 import { MARKET_SCORES, useFilteredMarkets } from "@/state/selectors";
 
@@ -19,13 +20,6 @@ const TYPE_STYLE: Record<MarketType, { fill: string; stroke: string; text: strin
   "low-potential": { fill: "#FFFFFF", stroke: "#64748B", text: "#1A1A1A" },
 };
 const TYPE_ORDER: MarketType[] = ["high-demand", "strong-competitor", "low-competition", "low-potential"];
-const APPROACH_STYLE: Record<Approach, { badge: "navy" | "teal" | "neutral" | "outline"; color: string }> = {
-  "Acquisition push": { badge: "navy", color: "#0E2459" },
-  "Targeted competitive offer": { badge: "teal", color: "#1FA98A" },
-  "Standard offer": { badge: "neutral", color: "#94A3B8" },
-  "Little or no spend": { badge: "outline", color: "#D6DCE3" },
-};
-
 // Square tile-grid map of US states (col, row).
 const TILES: Record<string, [number, number]> = {
   AK: [0, 0], ME: [11, 0], WI: [6, 1], VT: [10, 1], NH: [11, 1],
@@ -57,7 +51,7 @@ export function MarketOpportunityView() {
         <KpiCard label="Homes we can serve" kpi="Serviceable passings" value={fmtCompact(totals.passings)} sub={`${scores.length} markets · ${ZIP_CLUSTERS.filter((z) => scores.some((s) => s.market.id === z.market_id)).length} ZIP clusters`} />
         <KpiCard label="Already our customers" kpi="Penetration" value={fmtPct(totals.penetration)} sub={`${fmtCompact(totals.passings * (1 - totals.penetration))} homes not yet customers`} />
         <KpiCard label="Homes with a fiber rival" kpi="Fiber overlap" value={fmtPct(totals.fiberOverlap, 0)} sub="telco and independent fiber" />
-        <KpiCard label="New-mover households (90 days)" kpi="New-mover capture rate" value={fmtCompact(totals.newMovers)} sub="moved into serviceable addresses" />
+        <KpiCard label="New movers (90 days)" kpi="New-mover capture rate" value={fmtCompact(totals.newMovers)} sub="moved into serviceable addresses" />
       </KpiRow>
 
       {scores.length === 0 ? (
@@ -68,7 +62,8 @@ export function MarketOpportunityView() {
             <MarketMap className="xl:col-span-7" scores={scores} selected={selected} onSelect={setSelected} />
             <ZipDrill className="xl:col-span-5" marketId={selected} />
           </div>
-          <OpportunityTable scores={scores} selected={selected} onSelect={setSelected} />
+          <ZipRecommendations marketId={selected} />
+          <CompetitiveLandscape scores={scores} />
         </>
       )}
     </>
@@ -117,12 +112,13 @@ function MarketMap({ scores, selected, onSelect, className }: { scores: MO[]; se
           {hover && (
             <div className="pointer-events-none absolute right-2 top-2 w-56">
               <ChartTooltip
-                title={`${hover.market.name} · ${hover.market.footprint}`}
+                title={`${hover.market.name}`}
                 rows={[
                   { label: "Type", value: MARKET_TYPE_LABEL[hover.market.market_type] },
                   { label: "Passings", value: fmtCompact(hover.market.passings) },
                   { label: "Penetration", value: fmtPct(hover.penetration) },
-                  { label: "Homes with fiber rival", value: fmtPct(hover.market.fiber_overlap_pct, 0) },
+                  { label: "Fiber overlap", value: fmtPct(hover.market.fiber_overlap_pct, 0) },
+                  { label: "Opportunity score", value: Math.round(hover.score) },
                 ]}
               />
             </div>
@@ -134,72 +130,14 @@ function MarketMap({ scores, selected, onSelect, className }: { scores: MO[]; se
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {[...scores].sort((x, y) => y.score - x.score).slice(0, 4).map((s) => (
               <button key={s.market.id} onClick={() => onSelect(s.market.id)} className={cn("rounded-lg border px-2.5 py-2 text-left hover:border-slate-300", selected === s.market.id ? "border-navy bg-navy-50" : "border-line")}>
-                <div className="truncate text-[13px] font-semibold">{s.market.name}</div>
-                <div className="text-[11.5px] text-ink-muted">{fmtPct(s.penetration, 0)} penetration</div>
+                <div className="truncate text-[12px] font-semibold">{s.market.name}</div>
+                <div className="text-[10.5px] text-ink-muted">score <b className="text-ink num">{Math.round(s.score)}</b> · {fmtPct(s.penetration, 0)} pen.</div>
               </button>
             ))}
           </div>
         </div>
       </CardContent>
     </Card>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Local competitor intelligence for the selected market
-// ---------------------------------------------------------------------------
-const OUR_INTRO_PRICE = 40; // Internet 500 Year-1 price
-function CompetitorModal({ marketId, score, onClose }: { marketId: string | null; score?: MO; onClose: () => void }) {
-  const m = marketId ? marketById(marketId) : null;
-  const comps = m ? COMPETITORS.filter((c) => m.competitor_ids.includes(c.id)).sort((a, b) => a.intro_price - b.intro_price) : [];
-  return (
-    <Dialog open={!!m} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="top-1/2 max-w-[720px] -translate-y-1/2">
-        <div className="border-b border-line px-6 pt-5 pb-3.5 pr-12">
-          <DialogTitle>{m?.name} · Local competitors</DialogTitle>
-          <DialogDescription className="mt-0.5">Rival technology, intro price and speed. Offers should respond to what households can buy next door.</DialogDescription>
-        </div>
-        <div className="space-y-4 px-6 py-5">
-          {m && score && (
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { label: "Penetration", value: fmtPct(score.penetration) },
-                { label: "Homes with fiber rival", value: fmtPct(m.fiber_overlap_pct, 0) },
-                { label: "5G home Internet", value: m.has_5g_home ? "Available" : "None" },
-              ].map((k) => (
-                <div key={k.label} className="rounded-lg border border-line bg-page/40 p-3">
-                  <div className="label-caps">{k.label}</div>
-                  <div className="mt-1 text-[17px] font-semibold num">{k.value}</div>
-                </div>
-              ))}
-            </div>
-          )}
-          {comps.length === 0 ? (
-            <EmptyState text="No tracked rivals in this market." />
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-line">
-              <table className="w-full min-w-[460px] text-[13px]">
-                <thead className="border-b border-line bg-page/60"><tr><th className="th">Rival</th><th className="th">Technology</th><th className="th text-right">Intro price</th><th className="th text-right">vs Spectrum ${OUR_INTRO_PRICE}</th><th className="th text-right">Top speed</th></tr></thead>
-                <tbody className="divide-y divide-line">
-                  {comps.map((c) => {
-                    const d = c.intro_price - OUR_INTRO_PRICE;
-                    return (
-                      <tr key={c.id}>
-                        <td className="td !py-2"><div className="font-semibold">{c.name}</div><div className="text-[11.5px] text-ink-muted">{c.profile}</div></td>
-                        <td className="td !py-2"><Badge variant={c.type === "fiber" ? "navy" : c.type === "5g-home" ? "teal" : "neutral"}>{c.type === "fiber" ? "Fiber" : c.type === "5g-home" ? "5G home" : "Satellite"}</Badge></td>
-                        <td className="td !py-2 text-right num">${c.intro_price}/mo</td>
-                        <td className={cn("td !py-2 text-right font-semibold num", d < 0 ? "text-danger" : "text-teal-700")}>{d < 0 ? `-$${-d} cheaper` : `+$${d}`}</td>
-                        <td className="td !py-2 text-right num">{c.top_speed}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -212,7 +150,7 @@ function ZipDrill({ marketId, className }: { marketId: string; className?: strin
   const z = clusters.find((c) => c.id === zid) ?? clusters[0];
   return (
     <Card className={cn("flex flex-col", className)}>
-      <CardHeader title={`ZIP clusters · ${m.name}`} subtitle={`${m.region} · ${m.footprint} footprint · ${clusters.length} clusters`} />
+      <CardHeader title={`ZIP clusters · ${m.name}`} subtitle={`${m.region} · ${clusters.length} clusters`} />
       <CardContent className="flex flex-1 flex-col space-y-3">
         <div className="grid grid-cols-3 gap-1.5">
           {clusters.map((c) => {
@@ -224,40 +162,41 @@ function ZipDrill({ marketId, className }: { marketId: string; className?: strin
                 className={cn("rounded-md border-2 px-2 py-1.5 text-left", z?.id === c.id && "ring-2 ring-amber ring-offset-1")}
                 style={{ background: st.fill, borderColor: st.stroke, color: st.text }}
               >
-                <div className="truncate text-[12.5px] font-semibold">{c.name}</div>
-                <div className="text-[11.5px] opacity-85 num">{fmtCompact(c.passings)} · {fmtPct(c.penetration, 0)} pen.</div>
+                <div className="truncate text-[11.5px] font-semibold">{c.name}</div>
+                <div className="text-[10.5px] opacity-85 num">{fmtCompact(c.passings)} · {fmtPct(c.penetration, 0)} pen.</div>
               </button>
             );
           })}
         </div>
-        {z && <ClusterPanel z={z} />}
+        {z && <ClusterPanel z={z} avg={m.internet_customers / m.passings} />}
       </CardContent>
     </Card>
   );
 }
 
-function ClusterPanel({ z }: { z: ZipCluster }) {
+function ClusterPanel({ z, avg }: { z: ZipCluster; avg: number }) {
   const comps = COMPETITORS.filter((c) => z.competitor_ids.includes(c.id));
   const price = lowestCompetitorPrice(z.competitor_ids);
-  const rows: [string, React.ReactNode][] = [
-    ["Passings", fmtNum(z.passings)],
-    ["Penetration", fmtPct(z.penetration)],
-    ["Fiber", z.fiber_available ? comps.filter((c) => c.type === "fiber").map((c) => c.name).join(", ") || "Yes" : "None"],
-    ["5G home Internet", z.fiveg_available ? "AirLink 5G" : "None"],
-    ["Lowest rival intro price", price ? `$${price}/mo` : "–"],
-    ["New movers (90 days)", fmtNum(z.new_movers_90d)],
+  const boxes: { label: string; value: React.ReactNode; sub?: string; tone?: string }[] = [
+    { label: "Passings", value: fmtNum(z.passings), sub: "homes we can serve" },
+    { label: "Penetration", value: fmtPct(z.penetration), sub: `market average ${fmtPct(avg, 0)}`, tone: z.penetration < avg ? "text-amber-600" : "text-teal-700" },
+    { label: "Not yet customers", value: fmtNum(Math.round(z.passings * (1 - z.penetration))), sub: "room to grow" },
+    { label: "New movers (90 days)", value: fmtNum(z.new_movers_90d), sub: "moved in recently" },
+    { label: "Fiber rival", value: z.fiber_available ? comps.filter((c) => c.type === "fiber").map((c) => c.name).join(", ") || "Yes" : "None", sub: z.fiveg_available ? "5G home Internet also present" : "no 5G home Internet" },
+    { label: "Lowest rival price", value: price ? `$${price}/mo` : "–", sub: "intro price" },
   ];
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-1 flex-col rounded-lg border border-line bg-page/50 p-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[13.5px] font-semibold">{z.name}</div>
-        <span className="text-[11.5px] text-ink-muted">ZIPs {z.zip_codes.slice(0, 3).join(", ")}{z.zip_codes.length > 3 ? "…" : ""}</span>
+        <div className="text-[12.5px] font-semibold">{z.name}</div>
+        <span className="text-[10.5px] text-ink-muted">ZIPs {z.zip_codes.slice(0, 3).join(", ")}{z.zip_codes.length > 3 ? "…" : ""}</span>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        {rows.map(([k, v]) => (
-          <div key={k} className="rounded-md border border-line bg-page/40 px-2.5 py-1.5">
-            <div className="label-caps">{k}</div>
-            <div className="text-[14px] font-semibold num">{v}</div>
+      <div className="mt-2 grid flex-1 grid-cols-2 gap-2">
+        {boxes.map((b) => (
+          <div key={b.label} className="flex flex-col justify-center rounded-lg border border-line bg-white px-3 py-2">
+            <div className="label-caps">{b.label}</div>
+            <div className={cn("mt-0.5 text-[16px] font-semibold leading-tight num", b.tone)}>{b.value}</div>
+            {b.sub && <div className="text-[10.5px] text-ink-muted">{b.sub}</div>}
           </div>
         ))}
       </div>
@@ -265,49 +204,319 @@ function ClusterPanel({ z }: { z: ZipCluster }) {
   );
 }
 
-type SortBy = "score" | "room" | "movers";
-function OpportunityTable({ scores, selected, onSelect, className }: { scores: MO[]; selected: string; onSelect: (id: string) => void; className?: string }) {
-  const [sortBy, setSortBy] = React.useState<SortBy>("score");
-  const [detail, setDetail] = React.useState<string | null>(null);
-  const key = (s: MO) => (sortBy === "score" ? s.score : sortBy === "room" ? 1 - s.penetration : s.market.new_movers_90d);
-  const sorted = [...scores].sort((a, b) => key(b) - key(a)).map((s) => ({ s }));
+// ---------------------------------------------------------------------------
+// Recommended plans by ZIP cluster: chosen from historical campaigns, sized with the simulation model
+// ---------------------------------------------------------------------------
+interface ClusterRec {
+  z: ZipCluster;
+  plan: ReturnType<typeof planById>;
+  offer: ReturnType<typeof mechanicById>;
+  campaigns: number;
+  roi: number;
+  cost: number;
+  uplift: number;
+  spend: number;
+  weeks: number;
+  alts: { name: string; roi: number; campaigns: number }[];
+}
+
+const headroomOf = (z: ZipCluster) => z.passings * (1 - z.penetration);
+
+/**
+ * Recommendation for each ZIP cluster from completed campaigns only. The best plan + offer is the one with the
+ * highest ROI in the same kind of market. Its expected uplift and spend are the typical past result per ZIP
+ * cluster covered, scaled by this cluster's homes not yet customers relative to the clusters it ran in.
+ */
+function recommend(marketId: string): ClusterRec[] {
+  const usedPlans = new Set<string>();
+  const usedCombos = new Set<string>();
+  const clusters = ZIP_CLUSTERS.filter((z) => z.market_id === marketId).sort((a, b) => headroomOf(b) - headroomOf(a));
+  const rank = (pool: typeof COMPLETED) =>
+    Object.values(groupBy(pool, (c) => `${c.plan_id}|${c.mechanic_id}`))
+      .map((cs) => ({ key: `${cs[0].plan_id}|${cs[0].mechanic_id}`, cs, s: summarizeCampaigns(cs) }))
+      .filter((x) => x.s.incremental > 0)
+      .sort((a, b) => b.s.aggregateRoi - a.s.aggregateRoi);
+  const all = rank(COMPLETED.filter((c) => c.actual));
+  return clusters.map((z) => {
+    const same = rank(COMPLETED.filter((c) => c.actual && marketById(c.market_id).market_type === z.market_type));
+    // Best combo for this kind of market; spread across clusters so each ZIP area gets a different plan where history allows.
+    const ranked = [...same, ...all.filter((x) => !same.some((y) => y.key === x.key))];
+    const best =
+      ranked.find((x) => !usedPlans.has(x.cs[0].plan_id) && !usedCombos.has(x.key)) ??
+      ranked.find((x) => !usedCombos.has(x.key)) ??
+      ranked[0];
+    usedPlans.add(best.cs[0].plan_id);
+    usedCombos.add(best.key);
+    const per = best.s.metrics.map((m) => {
+      const ids = m.campaign.zip_cluster_ids.length ? m.campaign.zip_cluster_ids : [z.id];
+      const cl = ZIP_CLUSTERS.filter((x) => ids.includes(x.id));
+      const avgHead = cl.length ? sum(cl.map(headroomOf)) / cl.length : headroomOf(z);
+      const f = Math.min(2.5, Math.max(0.4, headroomOf(z) / Math.max(1, avgHead)));
+      return { uplift: (m.incremental / ids.length) * f, spend: (m.investment / ids.length) * f, weeks: m.campaign.weeks };
+    });
+    const c0 = best.cs[0];
+    return {
+      z,
+      plan: planById(c0.plan_id),
+      offer: mechanicById(c0.mechanic_id),
+      campaigns: best.cs.length,
+      roi: best.s.aggregateRoi,
+      cost: best.s.investment / best.s.incremental,
+      uplift: sum(per.map((x) => x.uplift)) / per.length,
+      spend: sum(per.map((x) => x.spend)) / per.length,
+      weeks: Math.round(sum(per.map((x) => x.weeks)) / per.length),
+      alts: [],
+    };
+  });
+}
+
+const selectCls = "h-7 rounded-md border border-line bg-white px-2 text-[12px] text-ink";
+
+function ZipRecommendations({ marketId, className }: { marketId: string; className?: string }) {
+  const m = marketById(marketId);
+  const all = React.useMemo(() => recommend(marketId), [marketId]);
+  const [pick, setPick] = React.useState<string | null>(null);
+  const [planF, setPlanF] = React.useState("all");
+  React.useEffect(() => { setPlanF("all"); setPick(null); }, [marketId]);
+  const plans = Array.from(new Map(all.map((r) => [r.plan.id, r.plan.name])).entries());
+  const recs = all.filter((r) => planF === "all" || r.plan.id === planF).sort((a, b) => b.uplift - a.uplift);
+  const sel = recs.find((r) => r.z.id === pick) ?? recs[0];
+  const axis = { fontSize: 11, fill: "#5B6678" };
+  const ClusterTick = (props: { x?: number; y?: number; payload?: { value: string; index: number } }) => {
+    const { x = 0, y = 0, payload } = props;
+    const d = recs[payload?.index ?? 0];
+    if (!d) return <g />;
+    const nm = d.z.name.length > 14 ? d.z.name.slice(0, 13) + "…" : d.z.name;
+    return (
+      <g transform={`translate(${x},${y})`}>
+        <text y={14} textAnchor="middle" fontSize={10} fill="#5B6678">{nm}</text>
+        <text y={30} textAnchor="middle" fontSize={10.5} fontWeight={600} fill="#0E2459">ROI {Math.round(d.roi * 100)}%</text>
+      </g>
+    );
+  };
+  const rows = recs.map((r) => ({ id: r.z.id, tick: r.z.id, name: r.z.name, plan: r.plan.name, offer: r.offer.name, uplift: Math.round(r.uplift), cost: Math.round(r.cost), spend: r.spend, roi: r.roi, roiPct: Math.round(r.roi * 100) }));
   return (
     <Card className={className}>
       <CardHeader
-        title={<span className="flex items-center gap-1.5">Market opportunity</span>}
-        subtitle="Click a market to see its local competitors"
-        right={<Segmented value={sortBy} onChange={setSortBy} options={[{ value: "score", label: "Best opportunity" }, { value: "room", label: "Most room to grow" }, { value: "movers", label: "Most new movers" }]} />}
+        title={`AI recommended plans · ${m.name}`}
+        subtitle="Select a ZIP cluster (or its bar) to see the detail"
       />
-      <table className="w-full table-fixed text-[13px]">
-        <thead className="border-y border-line bg-page/60">
-          <tr>
-            <th className="th">Market · homes we can serve</th>
-            <th className="th">Penetration</th>
-            <th className="th">Competition</th>
-            <th className="th">Recommended approach</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {sorted.map(({ s }) => (
-            <tr key={s.market.id} className={cn("cursor-pointer hover:bg-page/50", selected === s.market.id && "bg-navy-50")} onClick={() => { onSelect(s.market.id); setDetail(s.market.id); }}>
-              <td className="td !py-2">
-                <div className="flex items-center gap-2">
-                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: TYPE_STYLE[s.market.market_type].fill, border: `1.5px solid ${TYPE_STYLE[s.market.market_type].stroke}` }} />
-                  <span className="whitespace-nowrap font-semibold">{s.market.name}</span>
-                  <span className="text-[11.5px] text-ink-muted">{fmtCompact(s.market.passings)} homes</span>
+      <CardContent>
+        <div className="mb-3 flex flex-wrap items-center gap-3 text-[12px]">
+          <label className="flex items-center gap-1.5 text-ink-muted">Plan
+            <select className={selectCls} value={planF} onChange={(e) => { setPlanF(e.target.value); setPick(null); }}>
+              <option value="all">All plans</option>
+              {plans.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+        </div>
+        {!sel ? (
+          <EmptyState text="No ZIP clusters match these filters." />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+            <div className="space-y-1.5">
+              {recs.map((r) => {
+                const on = r.z.id === sel.z.id;
+                return (
+                  <button
+                    key={r.z.id}
+                    type="button"
+                    onClick={() => setPick(r.z.id)}
+                    className={`w-full rounded-lg border px-3 py-2 text-left transition ${on ? "border-teal bg-teal/5 ring-1 ring-teal/40" : "border-line bg-white hover:bg-page"}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="truncate text-[12.5px] font-semibold">{r.z.name}</div>
+                      <div className="text-[11px] text-ink-muted num">ZIPs {r.z.zip_codes.slice(0, 2).join(", ")}{r.z.zip_codes.length > 2 ? "…" : ""}</div>
+                    </div>
+                    <div className="mt-0.5 text-[12px]">
+                      <span className="font-semibold text-teal-700">{r.plan.name}</span>
+                      <span className="text-ink-muted"> · {r.offer.name}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rounded-lg border border-line bg-page/40 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="text-[14px] font-semibold">{sel.z.name} · {sel.plan.name}</div>
+                  <div className="text-[11.5px] text-ink-muted">
+                    {fmtUSD(sel.plan.year1_price)}/mo Year-1 · {sel.offer.name} · {sel.weeks}-week campaign · ZIPs {sel.z.zip_codes.join(", ")}
+                  </div>
                 </div>
-              </td>
-              <td className="td !py-2 num">{fmtPct(s.penetration)}</td>
-              <td className="td !py-2 text-[12.5px]">
-                {fmtPct(s.market.fiber_overlap_pct, 0)} of homes have a fiber rival{s.market.has_5g_home ? " · 5G" : ""}
-                <span className="text-ink-muted">{s.lowestCompetitorPrice ? ` · $${s.lowestCompetitorPrice}` : ""}</span>
-              </td>
-              <td className="td !py-2"><Badge variant={APPROACH_STYLE[s.approach].badge}>{s.approach}</Badge></td>
+                <Badge variant="outline">{MARKET_TYPE_LABEL[sel.z.market_type]}</Badge>
+              </div>
+
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  ["Expected uplift", `+${fmtNum(Math.round(sel.uplift))}`, "connections"],
+                  ["Est. spend", fmtUSD(sel.spend), `${fmtUSDFull(sel.cost)} per connection`],
+                  ["Expected ROI", fmtPct(sel.roi, 0), `from ${sel.campaigns} past ${sel.campaigns === 1 ? "campaign" : "campaigns"}`],
+                  ["Not yet customers", fmtCompact(Math.round(headroomOf(sel.z))), `${fmtPct(sel.z.penetration, 0)} penetration`],
+                ].map(([l, v, n]) => (
+                  <div key={l} className="rounded-md bg-white px-2 py-1.5 ring-1 ring-line">
+                    <div className="label-caps">{l}</div>
+                    <div className="text-[15px] font-semibold num">{v}</div>
+                    <div className="text-[10.5px] text-ink-muted">{n}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 flex items-center justify-between">
+                <div className="text-[12px] font-semibold">Expected uplift and cost per connection (ROI under each cluster)</div>
+                <div className="flex items-center gap-3 text-[11px] text-ink-muted">
+                  <span className="flex items-center gap-1"><span className="inline-block size-2.5 rounded-sm bg-teal" />Uplift</span>
+                  <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-3 bg-amber-500" />Cost per connection</span>
+                  
+                </div>
+              </div>
+              <div style={{ height: 300 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={rows} margin={{ top: 16, right: 4, bottom: 0, left: 0 }}>
+                    <CartesianGrid vertical={false} stroke="#E5E9F0" />
+                    <XAxis dataKey="tick" tick={<ClusterTick />} axisLine={false} tickLine={false} interval={0} height={52} />
+                    <YAxis yAxisId="l" tick={axis} axisLine={false} tickLine={false} width={40} domain={[0, (max: number) => Math.ceil(max * 1.15)]} />
+                    <YAxis yAxisId="r" orientation="right" tick={axis} axisLine={false} tickLine={false} width={44} domain={[0, (max: number) => Math.ceil(max * 1.15)]} tickFormatter={(v: number) => `$${v}`} />
+                    <Tooltip
+                      cursor={{ fill: "rgba(14,36,89,0.04)" }}
+                      content={({ active, payload }) => {
+                        const d = active && payload?.[0]?.payload;
+                        if (!d) return null;
+                        return (
+                          <div className="rounded-md border border-line bg-white px-2.5 py-1.5 text-[11.5px] shadow">
+                            <div className="font-semibold">{d.name}</div>
+                            <div>{d.plan} · {d.offer}</div>
+                            <div className="num">Uplift +{fmtNum(d.uplift)} · Spend {fmtUSD(d.spend)}</div>
+                            <div className="num">Cost ${fmtNum(d.cost)} per connection · Expected ROI {fmtPct(d.roi, 0)}</div>
+                          </div>
+                        );
+                      }}
+                    />
+                    <Bar yAxisId="l" dataKey="uplift" fillOpacity={0.75} radius={[4, 4, 0, 0]} barSize={34} cursor="pointer" animationDuration={900} onClick={(d: { id: string }) => setPick(d.id)}>
+                      {rows.map((d) => (
+                        <Cell key={d.id} fill={d.id === sel.z.id ? "#0F9D8A" : "#9AD6CC"} />
+                      ))}
+                      <LabelList dataKey="uplift" position="insideBottom" offset={6} formatter={(v: number) => `+${fmtNum(v)}`} style={{ ...axis, fill: "#0B4F46", fontWeight: 600 }} />
+                    </Bar>
+                    <Line yAxisId="r" type="monotone" dataKey="cost" stroke="#F59E0B" strokeWidth={2.5} dot={{ r: 4, fill: "#fff", strokeWidth: 2 }} animationDuration={1200}>
+                      <LabelList dataKey="cost" position="top" offset={8} formatter={(v: number) => `$${v}`} style={{ ...axis, fill: "#B45309", fontWeight: 600, stroke: "#fff", strokeWidth: 3, paintOrder: "stroke" }} />
+                    </Line>
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-1 text-[11px] leading-snug text-ink-muted">
+                <b className="text-ink">Why:</b> in {MARKET_TYPE_LABEL[sel.z.market_type].toLowerCase()} markets this plan and offer returned about {fmtPct(sel.roi, 0)} ROI in past campaigns, which is the expected ROI here.
+                {sel.z.fiber_available ? " A fiber rival is present." : ""}{sel.z.new_movers_90d > 0 ? ` ${fmtNum(sel.z.new_movers_90d)} new movers in the last 90 days.` : ""}
+              </div>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const COL_INFO: Record<string, string> = {
+  Penetration: "Share of the homes Spectrum can serve that already take Spectrum Internet. Lower means more room to grow.",
+  "Fiber overlap": "Share of serviceable homes where a fiber rival can also connect. Higher means tougher switching decisions.",
+  Rivals: "Competing providers that sell home Internet in this market (fiber, 5G home Internet, satellite).",
+  "Lowest rival price": "Cheapest introductory monthly price among rivals in the market. Red means it is below what Spectrum Internet 500 costs after the first year.",
+};
+
+function ColHead({ label, align = "left" }: { label: string; align?: "left" | "right" }) {
+  return (
+    <th className="th">
+      <span className="group/info relative inline-flex items-center gap-1">
+        {label}
+        <Info className="size-3 text-ink-faint group-hover/info:text-ink-muted" aria-label={`About ${label}`} />
+        <span role="tooltip" className={cn("pointer-events-none absolute top-5 z-40 hidden w-60 rounded-md border border-line bg-white p-2.5 text-left text-[11.5px] font-normal normal-case tracking-normal text-ink shadow-lg group-hover/info:block", align === "left" ? "left-0" : "right-0")}>
+          {COL_INFO[label]}
+        </span>
+      </span>
+    </th>
+  );
+}
+
+/** Spectrum entry price vs the cheapest rival in each market, with penetration. Click a row for detail. */
+function CompetitiveLandscape({ scores }: { scores: MO[] }) {
+  const ours = planById("internet-500").list_price;
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const open = scores.find((s) => s.market.id === openId)?.market;
+  const rivals = open ? COMPETITORS.filter((c) => open.competitor_ids.includes(c.id)) : [];
+  const low = open ? lowestCompetitorPrice(open.competitor_ids) : null;
+  return (
+    <Card>
+      <CardHeader title="Competitive landscape" subtitle={`Rival entry price vs Spectrum Internet 500 at ${fmtUSD(ours)}/mo after the 12-month ${fmtUSD(planById("internet-500").year1_price)} promo. Click a market for details`} />
+      <div className="overflow-x-auto">
+        <table className="w-full text-[12px]">
+          <thead className="border-y border-line bg-page/60">
+            <tr>
+              <th className="th">Market</th>
+              <ColHead label="Penetration" />
+              <ColHead label="Fiber overlap" />
+              <ColHead label="Rivals" />
+              <ColHead label="Lowest rival price" align="right" />
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <CompetitorModal marketId={detail} score={scores.find((x) => x.market.id === detail)} onClose={() => setDetail(null)} />
+          </thead>
+          <tbody className="divide-y divide-line">
+            {scores.map(({ market: m }) => {
+              const lp = lowestCompetitorPrice(m.competitor_ids);
+              return (
+                <tr key={m.id} className="cursor-pointer hover:bg-page/60" onClick={() => setOpenId(m.id)}>
+                  <td className="td font-semibold">{m.name}</td>
+                  <td className="td num">{fmtPct(m.internet_customers / m.passings)}</td>
+                  <td className="td num">{fmtPct(m.fiber_overlap_pct, 0)}</td>
+                  <td className="td">{COMPETITORS.filter((c) => m.competitor_ids.includes(c.id)).map((c) => c.name).join(", ") || "None"}</td>
+                  <td className={cn("td num", lp !== null && lp < ours && "text-danger font-semibold")}>{lp !== null ? `${fmtUSD(lp)}/mo` : "n/a"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <Dialog open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
+        {open && (
+          <DialogContent className="max-w-[560px] p-6">
+            <DialogTitle>{open.name}, {open.state}</DialogTitle>
+            <DialogDescription>{open.region} region · {MARKET_TYPE_LABEL[open.market_type]} market</DialogDescription>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                ["Homes we can serve", fmtCompact(open.passings)],
+                ["Penetration", fmtPct(open.internet_customers / open.passings)],
+                ["Fiber overlap", fmtPct(open.fiber_overlap_pct, 0)],
+                ["New movers (90d)", fmtCompact(open.new_movers_90d)],
+              ].map(([l, v]) => (
+                <div key={l} className="rounded-md bg-page/60 px-2.5 py-2 ring-1 ring-line">
+                  <div className="label-caps !text-[10px]">{l}</div>
+                  <div className="text-[15px] font-semibold num">{v}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 text-[12px] font-semibold">Rivals in this market</div>
+            <table className="mt-1 w-full text-[12px]">
+              <thead className="text-left text-ink-muted"><tr><th className="py-1 font-medium">Provider</th><th className="py-1 font-medium">Type</th><th className="py-1 font-medium">Top speed</th><th className="py-1 font-medium">Price lock</th><th className="py-1 text-right font-medium">Price</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {rivals.map((c) => (
+                  <tr key={c.id}>
+                    <td className="py-1.5 font-semibold">{c.name}</td>
+                    <td className="py-1.5">{COMPETITOR_TYPE_LABEL[c.type]}</td>
+                    <td className="py-1.5 num">{c.top_speed}</td>
+                    <td className="py-1.5">{c.price_lock_years ? `${c.price_lock_years} years` : c.price_lock_years === 0 ? "Flat pricing" : "Price lock"}</td>
+                    <td className={cn("py-1.5 text-right num", c.intro_price < ours && "font-semibold text-danger")}>{fmtUSD(c.intro_price)}/mo</td>
+                  </tr>
+                ))}
+                {rivals.length === 0 && <tr><td colSpan={5} className="py-2 text-ink-muted">No rivals recorded.</td></tr>}
+              </tbody>
+            </table>
+            <p className="mt-3 rounded-md bg-teal-50 px-3 py-2 text-[12px] text-teal-700">
+              {low !== null && low < ours
+                ? `The cheapest rival is ${fmtUSD(ours - low)}/mo below Spectrum Internet 500 once its Year-1 promo ends. Lead with the 2-year Price Guarantee bundle or a faster plan rather than a deeper Year-1 discount.`
+                : "No rival is below Spectrum Internet 500's standard price here, so there is room to win new connections without deep discounting."}
+            </p>
+          </DialogContent>
+        )}
+      </Dialog>
     </Card>
   );
 }

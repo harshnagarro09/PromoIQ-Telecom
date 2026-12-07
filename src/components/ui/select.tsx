@@ -22,7 +22,7 @@ export function NativeSelect({
         aria-label={ariaLabel}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full appearance-none rounded-md border border-line bg-white pl-3 pr-8 text-[13.5px] text-ink focus:outline-none focus:ring-2 focus:ring-teal/40"
+        className="h-9 w-full appearance-none rounded-md border border-line bg-white pl-3 pr-8 text-[12.5px] text-ink focus:outline-none focus:ring-2 focus:ring-teal/40"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -58,7 +58,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             "rounded px-2.5 font-medium transition-colors",
-            size === "sm" ? "h-6 text-[12.5px]" : "h-8 text-[13px]",
+            size === "sm" ? "h-6 text-[11.5px]" : "h-8 text-[12px]",
             value === o.value ? "bg-navy text-white" : "text-ink-muted hover:text-ink",
           )}
         >

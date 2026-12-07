@@ -13,14 +13,14 @@ export default function SettingsPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card>
           <CardHeader title="Data" />
-          <CardContent className="space-y-2 text-[13px]">
-            <p>Plans and Year-1 prices follow Spectrum's public offer (Internet 100 / 500 / 1 Gig / 2 Gig at $30 / $40 / $60 / $80). Standard rates, volumes and financials are <b>fictional and illustrative</b>, generated with a seeded random generator so the demo looks the same on every run. These are not Charter figures.</p>
-            <p className="text-ink-muted">Competitors are fictional brands modelled on real rival types: FiberCo (national telco fiber), Velo Fiber (regional telco fiber), Summit Fiber (independent overbuilder), AirLink 5G (5G home Internet) and OrbitNet (satellite).</p>
+          <CardContent className="space-y-2 text-[12px]">
+            <p>Plans follow Spectrum's public offer (Internet 100 / 500 / 1 Gig / 2 Gig at $30 / $40 / $60 / $80 for 12 months, then $50 / $85 / $105 / $125). Volumes, volumes and financials are <b>fictional and illustrative</b>, generated with a seeded random generator so the demo looks the same on every run. These are not Charter figures.</p>
+            <p className="text-ink-muted">Rivals shown: AT&amp;T Fiber, Verizon Fios, Google Fiber, T-Mobile Home Internet and Starlink, using public Dec 2026 entry prices and price-lock terms. Which markets each serves is a demo assumption.</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader title="Model assumptions" />
-          <CardContent className="space-y-1.5 text-[13px]">
+          <CardContent className="space-y-1.5 text-[12px]">
             <Row k="Contribution margin" v={fmtPct(MARGIN_PCT, 0)} />
             <Row k="Order-to-install rate" v={fmtPct(ORDER_TO_INSTALL, 0)} />
             <Row k="Value horizon" v="24 months" />
@@ -30,7 +30,7 @@ export default function SettingsPage() {
         </Card>
         <Card>
           <CardHeader title="Guardrail defaults" />
-          <CardContent className="space-y-1.5 text-[13px]">
+          <CardContent className="space-y-1.5 text-[12px]">
             <Row k="Min ROI" v={fmtPct(DEFAULT_GUARDRAILS.minRoi, 0)} />
             <Row k="Max install capacity" v={fmtPct(DEFAULT_GUARDRAILS.maxUtil, 0)} />
             <Row k="Min ARPU at connect" v={`$${DEFAULT_GUARDRAILS.minArpu}`} />
@@ -40,9 +40,21 @@ export default function SettingsPage() {
         </Card>
       </div>
       <Card>
+        <CardHeader title="Data & model notes" subtitle="What each part of the platform is based on" />
+        <CardContent className="space-y-1.5 text-[12px]">
+          <Row k="Objective" v="Increase broadband connections through new customer acquisition" />
+          <Row k="Plans, offers, competitors" v="src/data/reference.ts (illustrative)" />
+          <Row k="Markets and ZIP clusters" v="src/data/markets.ts (illustrative)" />
+          <Row k="Campaign history and in-flight state" v="src/data/campaigns.ts (seeded, illustrative)" />
+          <Row k="Uplift and ROI model" v="src/lib/simulation.ts, learned from the campaign history above" />
+          <Row k="KPI formulas" v="src/lib/kpis.ts" />
+          <p className="pt-1 text-ink-muted">All figures are mock data, not Charter/Spectrum performance. Replace the data files with real extracts before using any number externally.</p>
+        </CardContent>
+      </Card>
+      <Card>
         <CardHeader title="KPI dictionary" subtitle="Every formula lives in src/lib/kpis.ts, so numbers agree on every screen" />
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+          <table className="w-full text-[12px]">
             <thead className="border-y border-line bg-page/60">
               <tr>
                 <th className="th">Group</th>
@@ -60,8 +72,8 @@ export default function SettingsPage() {
                   <td className="td text-ink-muted">{k.group}</td>
                   <td className="td font-semibold">{k.name}</td>
                   <td className="td">{k.definition}</td>
-                  <td className="td font-mono text-[12.5px] text-ink-muted">{k.formula}</td>
-                  <td className="td text-[12.5px] text-ink-muted">{k.source}</td>
+                  <td className="td font-mono text-[11.5px] text-ink-muted">{k.formula}</td>
+                  <td className="td text-[11.5px] text-ink-muted">{k.source}</td>
                   <td className="td">{k.unit}</td>
                   <td className="td">
                     <Badge variant={k.better === "up" ? "teal" : k.better === "down" ? "amber" : "neutral"}>{k.better}</Badge>

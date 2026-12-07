@@ -13,8 +13,8 @@ const VIEWS: { id: View; label: string; icon: typeof MapIcon }[] = [
 ];
 
 /**
- * One tab for market opportunity (where to target) and the online customer journey (whom to target and
- * what to offer). The two views share the market filter; segment only applies to the online journey.
+ * One tab for market opportunity (where to target) and the online customer journey (website
+ * engagement signals). Both views share the market filter.
  */
 export default function MarketInsights() {
   const [params, setParams] = useSearchParams();
@@ -23,8 +23,8 @@ export default function MarketInsights() {
   return (
     <PageShell
       title="Market & Customer Insights"
-      subtitle="Find where to grow and understand how customers buy, before planning the next promotion"
-      filterScope={view === "journey" ? ["markets", "segments"] : ["markets"]}
+      subtitle="Broadband demand, competitor presence, availability, acquisition opportunity and website engagement behind every promotion recommendation"
+      filterScope={["markets"]}
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div role="tablist" aria-label="Insight view" className="inline-flex w-full rounded-lg border border-line bg-white p-1 sm:w-auto">
@@ -35,7 +35,7 @@ export default function MarketInsights() {
               aria-selected={view === v.id}
               onClick={() => setParams({ view: v.id }, { replace: true })}
               className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-md px-4 py-1.5 text-[13.5px] font-semibold transition-colors sm:flex-none",
+                "flex flex-1 items-center justify-center gap-1.5 rounded-md px-4 py-1.5 text-[12.5px] font-semibold transition-colors sm:flex-none",
                 view === v.id ? "bg-navy text-white" : "text-ink-muted hover:text-ink",
               )}
             >

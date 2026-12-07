@@ -14,7 +14,7 @@ export default function App() {
   return (
     <div className="min-h-full">
       <Sidebar />
-      <div className="ml-16 min-h-screen xl:ml-[216px]">
+      <div className="ml-16 min-h-screen xl:ml-[248px]">
         <Routes>
           <Route path="/" element={<Navigate to="/analytics" replace />} />
           <Route path="/analytics" element={<PostEventAnalytics />} />

@@ -11,12 +11,12 @@ import InFlight from "../src/pages/InFlight";
 import SmartAlerts from "../src/pages/SmartAlerts";
 
 const pages: [string, React.ComponentType, string, string[]][] = [
-  ["Post-Event", PostEvent, "/analytics", ["New customers won", "From leads to lasting customers", "Leads that ordered, by market", "Customer quality by offer", "Where the return comes from", "Performance breakdown"]],
-  ["Insights · markets", Insights, "/insights?view=markets", ["Where to grow", "Market map"]],
-  ["Insights · journey", Insights, "/insights?view=journey", ["How customers buy online", "Shopping funnel"]],
-  ["Planning", Planning, "/planning", ["AI recommended campaigns", "Path to 30%", "Sales channel budget"]],
-  ["Simulation", Simulation, "/simulation", ["Simulation controls", "Scenario comparison", "Add a Mobile line offer"]],
-  ["In-Flight", InFlight, "/in-flight", ["Lead priority"]],
+  ["Post-Event", PostEvent, "/analytics", ["Incremental broadband connections", "Broadband plans: current vs previous", "From leads to new broadband connections", "Where the return comes from", "Performance breakdown"]],
+  ["Insights · markets", Insights, "/insights?view=markets", ["Where to grow", "Market map", "AI recommended plans"]],
+  ["Insights · journey", Insights, "/insights?view=journey", ["How customers buy online", "Shopping funnel", "Plan interest vs planned promotions"]],
+  ["Planning", Planning, "/planning", ["AI recommended campaigns"]],
+  ["Simulation", Simulation, "/simulation", ["Scenario inputs", "Plan price", "Scenario comparison"]],
+  ["In-Flight", InFlight, "/in-flight", ["Live campaigns"]],
   ["Smart Alerts", SmartAlerts, "/smart-alerts", ["Movers &amp; new homes", "Moving-season spike"]],
 ];
 let bad = 0;
