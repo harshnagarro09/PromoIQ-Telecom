@@ -21,7 +21,7 @@ function Stat({ label, value, tone }: { label: string; value: React.ReactNode; t
 // Internet + Mobile bundle
 // ---------------------------------------------------------------------------
 export function MobileBundle({ out, budget, segmentId, mechanicId, className }: { out: SimOutput; budget: number; segmentId: string; mechanicId: string; className?: string }) {
-  const built = mechanicId === "bundle-credit";
+  const built = mechanicId === "free-mobile";
   const [on, setOn] = React.useState(false);
   const seg = segmentById(segmentId);
   const b = bundleImpact(out, budget, seg);

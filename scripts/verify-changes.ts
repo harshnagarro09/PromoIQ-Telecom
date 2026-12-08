@@ -31,7 +31,7 @@ ok("market filter: selected row net = KPI net", close(tampa.net, sel.summary.net
 ok("market filter: selected row ROI = KPI ROI", close(tampa.roi, sel.summary.aggregateRoi, 1e-4));
 
 // 3. Combined filters: mechanic + campaign + period + payment
-const camp = COMPLETED.find((c) => c.fy === fy && c.mechanic_id === "new-mover")!;
+const camp = COMPLETED.find((c) => c.fy === fy && c.mechanic_id === "seasonal")!;
 const f2 = { ...EMPTY_FILTERS, campaigns: [camp.id], mechanics: [camp.mechanic_id], periods: ["q1", "q2"], payments: ["autopay", "app"] };
 const a2 = analyticsFor(fy, f2);
 const c2 = analyticsOmitting(fy, f2, "campaigns");
@@ -65,7 +65,7 @@ const tot = (rows: typeof FUNNEL) => summarizeFunnel(rows);
 const base = tot(FUNNEL), allSrc = tot(applyScale(FUNNEL, sourceScale([])));
 ok("all sources = footprint totals", close(base.orders, allSrc.orders) && close(base.visits, allSrc.visits));
 const parts = SOURCES.map((x) => tot(applyScale(FUNNEL, sourceScale([x.id]))));
-for (const k of ["visits", "address_checks", "carts", "orders", "installs"] as const)
+for (const k of ["visits", "address_checks", "carts", "orders"] as const)
   ok(`sources partition ${k}`, close(parts.reduce((a, p) => a + p[k], 0), base[k], 1e-9));
 ok("calibration: abandonment ~62%", Math.abs(base.abandonment - 0.62) < 0.01, base.abandonment.toFixed(3));
 const bySrc = parts.map((p) => p.orders / p.visits);

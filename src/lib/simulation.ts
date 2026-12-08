@@ -9,7 +9,6 @@
  *   subsidy_leakage_pct = baseline_connects / gross_connects
  *   arpu_at_connect = plan.list_price - monthly_discount
  *   promo_ROI = (net_incremental_connects * value_24m * margin_pct - promo_investment) / promo_investment
- *   install_util_after = market.install_util + gross_connects / market.install_slots_in_window
  *   payback_months = (promo_investment / net_incremental_connects) / (arpu_at_connect * margin_pct)
  *
  * The segment response multiplier and the "new-to-Spectrum only" baseline reduction are the
@@ -19,7 +18,6 @@ import type { Market, ObjectiveId } from "@/data/types";
 import { mechanicById, objectiveById, planById, segmentById } from "@/data/reference";
 import {
   arpuAtConnect,
-  capacityRisk,
   costPerIncrementalConnect,
   monthlyDiscount,
   netIncrementalConnects,
@@ -53,20 +51,17 @@ export interface SimOutput {
   value24m: number;
   revenue24m: number;
   roi: number;
-  utilAfter: number;
   payback: number;
   cpic: number;
-  capacityRisk: "Low" | "Medium" | "High";
   stay90d: number;
 }
 
 export interface Guardrails {
   minRoi: number;
-  maxUtil: number;
   minArpu: number;
   maxPayback: number;
 }
-export const DEFAULT_GUARDRAILS: Guardrails = { minRoi: 0.15, maxUtil: 0.9, minArpu: 40, maxPayback: 24 };
+export const DEFAULT_GUARDRAILS: Guardrails = { minRoi: 0.15, minArpu: 40, maxPayback: 24 };
 
 export function liftConnects(i: SimInput): number {
   const mech = mechanicById(i.mechanic_id);
@@ -93,7 +88,6 @@ export function simulate(i: SimInput): SimOutput {
   const arpu = arpuAtConnect(plan.list_price, discount);
   const value24m = subscriberValue24m(plan.list_price, discount, i.promo_months, mech.early_disconnect_rate);
   const roi = promoRoi(net, value24m, i.budget);
-  const utilAfter = i.market.install_util + gross / (i.market.install_slots_per_week * i.weeks);
   const cpic = costPerIncrementalConnect(i.budget, net);
   return {
     lift,
@@ -105,10 +99,8 @@ export function simulate(i: SimInput): SimOutput {
     value24m,
     revenue24m: net * value24m,
     roi,
-    utilAfter,
     payback: paybackMonths(cpic, arpu),
     cpic,
-    capacityRisk: capacityRisk(utilAfter),
     stay90d: 1 - mech.early_disconnect_rate,
   };
 }
@@ -123,8 +115,6 @@ export function checkGuardrails(o: SimOutput, g: Guardrails): Breach[] {
   const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
   if (o.roi < g.minRoi)
     out.push({ key: "minRoi", message: `Predicted return on promo spend ${(o.roi * 100).toFixed(1)}% is below the minimum of ${pct(g.minRoi)}.` });
-  if (o.utilAfter > g.maxUtil)
-    out.push({ key: "maxUtil", message: `Predicted technician install load ${pct(o.utilAfter)} exceeds the maximum of ${pct(g.maxUtil)}.` });
   if (o.arpu < g.minArpu)
     out.push({ key: "minArpu", message: `Monthly bill (ARPU) $${o.arpu.toFixed(2)} is below the minimum of $${g.minArpu}.` });
   if (o.payback > g.maxPayback)

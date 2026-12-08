@@ -41,10 +41,9 @@ function build(): FunnelSnapshot[] {
           const carts = plan_browse * 0.42 * sf.cart * rng.range(0.94, 1.06);
           const checkouts = carts * (device === "mobile" ? 0.56 : 0.66) * rng.range(0.95, 1.05);
           const orders = checkouts * (device === "mobile" ? 0.6 : 0.66) * rng.range(0.95, 1.05);
-          const installs = orders * 0.93 * rng.range(0.98, 1.01);
           const abandoned_contacted = (carts - orders) * 0.55;
           const recovered_orders = abandoned_contacted * 0.14 * rng.range(0.85, 1.15);
-          rows.push({ date, market_id: m.id, segment: s.id, device, visits, address_checks, serviceable, plan_browse, carts, checkouts, orders, installs, abandoned_contacted, recovered_orders });
+          rows.push({ date, market_id: m.id, segment: s.id, device, visits, address_checks, serviceable, plan_browse, carts, checkouts, orders, abandoned_contacted, recovered_orders });
         }
       }
     });
@@ -65,7 +64,6 @@ function build(): FunnelSnapshot[] {
   const sO = ((1 - TARGETS.abandonment) * tot("carts")) / tot("orders");
   for (const r of rows) {
     r.orders *= sO;
-    r.installs *= sO;
     r.abandoned_contacted = (r.carts - r.orders) * 0.55;
   }
   const sR = (TARGETS.recovery * tot("abandoned_contacted")) / tot("recovered_orders");
@@ -106,7 +104,7 @@ export const UPLIFT_SHARES: Record<string, [number, number, number, number]> = {
   wfh: [0.16, 0.26, 0.5, 0.08],
 };
 
-export const DROPOFF_PAGES = ["Address check", "Plan selector", "Cart review", "Checkout – details", "Checkout – payment", "Install date picker"];
+export const DROPOFF_PAGES = ["Address check", "Plan selector", "Cart review", "Checkout – details", "Checkout – payment"];
 export const DROPOFF_STEPS = ["Page load", "First input", "Validation", "Submit"];
 /** Share of sessions exiting at each page x interaction step. */
 export function dropoffMatrix(device: Device | "all"): number[][] {
@@ -117,7 +115,6 @@ export function dropoffMatrix(device: Device | "all"): number[][] {
     [0.05, 0.08, 0.04, 0.09],
     [0.03, 0.07, 0.11, 0.04],
     [0.04, 0.09, 0.14, 0.26], // checkout payment: submit
-    [0.05, 0.22, 0.08, 0.06], // install date picker: first input (no near-term slots)
   ];
   const devF = device === "mobile" ? 1.15 : device === "desktop" ? 0.8 : 1;
   return base.map((row) => row.map((x) => Math.min(0.45, x * devF * rng.range(0.92, 1.08))));
@@ -140,13 +137,13 @@ export const SOURCES = [
 ] as const;
 
 export type SourceId = (typeof SOURCES)[number]["id"];
-export type FunnelMetric = "visits" | "address_checks" | "serviceable" | "plan_browse" | "carts" | "checkouts" | "orders" | "installs" | "abandoned_contacted" | "recovered_orders";
+export type FunnelMetric = "visits" | "address_checks" | "serviceable" | "plan_browse" | "carts" | "checkouts" | "orders" | "abandoned_contacted" | "recovered_orders";
 
 /** Multipliers to apply to each funnel metric when only `selected` sources are kept (empty = all sources). */
 export function sourceScale(selected: string[]): Record<FunnelMetric, number> {
   const cum = (s: (typeof SOURCES)[number]): Record<FunnelMetric, number> => {
     const c = s.idx.check, ca = c * s.idx.cart, co = ca * s.idx.checkout, o = co * s.idx.order;
-    return { visits: 1, address_checks: c, serviceable: c, plan_browse: c, carts: ca, checkouts: co, orders: o, installs: o, abandoned_contacted: ca, recovered_orders: ca };
+    return { visits: 1, address_checks: c, serviceable: c, plan_browse: c, carts: ca, checkouts: co, orders: o, abandoned_contacted: ca, recovered_orders: ca };
   };
   const keys = Object.keys(cum(SOURCES[0])) as FunnelMetric[];
   const out = {} as Record<FunnelMetric, number>;

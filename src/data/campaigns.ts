@@ -1,7 +1,7 @@
 import type { Campaign, ChannelId, InflightFlag, ObjectiveId } from "./types";
 import { Rng } from "@/lib/random";
 import { addDays, parseISO } from "@/lib/format";
-import { MARGIN_PCT, ORDER_TO_INSTALL, subscriberValue24m } from "@/lib/kpis";
+import { MARGIN_PCT, subscriberValue24m } from "@/lib/kpis";
 import { simulate } from "@/lib/simulation";
 import { APP_TODAY, PAYMENT_CHANNELS, SEGMENT_PAYMENT_MIX, mechanicById, planById, segmentById } from "./reference";
 import { MARKETS, ZIP_CLUSTERS, marketById } from "./markets";
@@ -23,7 +23,7 @@ const SEGMENT_CHANNELS: Record<string, ChannelId[]> = {
 
 function channelMix(rng: Rng, segmentId: string, mechanicId: string): Partial<Record<ChannelId, number>> {
   const chans = [...SEGMENT_CHANNELS[segmentId]];
-  if (mechanicId === "referral") chans.unshift("referral");
+  if (mechanicId === "channel-offer") chans.unshift("referral");
   const picked = chans.slice(0, rng.int(3, 4));
   const w = picked.map((_, i) => rng.range(0.6, 1.2) / (1 + i * 0.35));
   const s = w.reduce((a, b) => a + b, 0);
@@ -43,23 +43,23 @@ export function offerLine(mechanicId: string, planId: string, depth: number, pro
   const pct = `${Math.round(depth * 100)}% off standard rate`;
   let head: string;
   switch (mechanicId) {
-    case "intro-price": head = `${plan.name} at $${price}/mo for ${promoMonths} months`; break;
-    case "price-lock": head = `${plan.name} at $${price}/mo, Price Guarantee ${Math.round(promoMonths / 12)} years`; break;
-    case "speed-upgrade": head = `Upgrade to ${plan.name} at $${price}/mo for ${promoMonths} months`; break;
-    case "gift-card": head = `$200 Visa prepaid card + ${plan.name} at $${price}/mo`; break;
-    case "waived-install": head = `Pro installation waived + ${plan.name} at $${price}/mo`; break;
-    case "free-router": head = `Invincible WiFi included + ${plan.name} at $${price}/mo`; break;
-    case "bundle-credit": head = `${plan.name} $${price}/mo + 2 Unlimited Mobile lines $60/mo, 2-year Price Guarantee`; break;
-    case "referral": head = `$100 credit each to referrer and new customer + ${plan.name} at $${price}/mo`; break;
-    case "new-mover": head = `Mover offer: ${plan.name} at $${price}/mo + waived pro installation`; break;
+    case "promo-rate": head = `${plan.name} at $${price}/mo for ${promoMonths} months`; break;
+    case "free-mobile": head = `${plan.name} at $${price}/mo + 1 Unlimited Mobile line free for ${promoMonths} months`; break;
+    case "bundle-guarantee": head = `${plan.name} bundle at $${price}/mo, Price Guarantee ${Math.round(promoMonths / 12)} years`; break;
+    case "free-internet": head = `Internet 100 at $0 with 4 mobile lines (2+ numbers ported)`; break;
+    case "savings-guarantee": head = `${plan.name} + switch 2+ lines: $1,000 first-year savings guarantee`; break;
+    case "switcher-credit": head = `Up to $500 per line device payoff + ${plan.name} at $${price}/mo`; break;
+    case "free-equipment": head = `Free modem and Advanced WiFi + ${plan.name} at $${price}/mo`; break;
+    case "channel-offer": head = `Online-only ${plan.name} at $${price}/mo`; break;
+    case "seasonal": head = `Seasonal: ${plan.name} at $${price}/mo + free mobile line`; break;
     default: head = plan.name;
   }
   return `${head} · ${pct} · ${seg}`;
 }
 
 const TYPICAL_DEPTH: Record<string, number> = {
-  "intro-price": 0.529, "price-lock": 0.41, "speed-upgrade": 0.43, "gift-card": 0.529, "waived-install": 0.47,
-  "free-router": 0.47, "bundle-credit": 0.529, referral: 0.47, "new-mover": 0.529,
+  "promo-rate": 0.529, "free-mobile": 0.529, "bundle-guarantee": 0.41, "free-internet": 0.47, "savings-guarantee": 0.47,
+  "switcher-credit": 0.529, "free-equipment": 0.47, "channel-offer": 0.4, seasonal: 0.529,
 };
 
 /** Seeded payment-channel mix for a campaign (own RNG so other generated values are unchanged). */
@@ -89,39 +89,43 @@ interface PeriodTargets {
 }
 
 const FY2026_SEEDS: CompletedSeed[] = [
-  { market: "dfw", mechanic: "price-lock", plan: "internet-500", segment: "families", objective: "max-connects", start: "2026-01-12", weeks: 10, roi: 0.95, label: "2-Year Price Guarantee" },
-  { market: "la", mechanic: "bundle-credit", plan: "internet-500", segment: "mobile-first", objective: "max-connects", start: "2026-01-19", weeks: 8, roi: 0.88 },
-  { market: "nyc", mechanic: "intro-price", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2026-02-02", weeks: 8, roi: 0.52 },
-  { market: "tampa", mechanic: "speed-upgrade", plan: "internet-gig", segment: "speed", objective: "max-connects", start: "2026-02-09", weeks: 6, roi: 0.48 },
-  { market: "charlotte", mechanic: "gift-card", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2026-02-16", weeks: 6, roi: 0.34 },
-  { market: "columbus", mechanic: "new-mover", plan: "internet-500", segment: "movers", objective: "max-connects", start: "2026-03-02", weeks: 8, roi: 1.02 },
-  { market: "austin", mechanic: "new-mover", plan: "internet-500", segment: "movers", objective: "max-connects", start: "2026-03-16", weeks: 8, roi: 0.92 },
-  { market: "phoenix", mechanic: "intro-price", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2026-03-23", weeks: 8, roi: 0.7, label: "Pilot Year-1 price" },
-  { market: "milwaukee", mechanic: "referral", plan: "internet-500", segment: "families", objective: "max-connects", start: "2026-04-06", weeks: 6, roi: 0.58 },
-  { market: "stlouis", mechanic: "waived-install", plan: "internet-100", segment: "wfh", objective: "max-connects", start: "2026-04-13", weeks: 6, roi: 0.12, fixed: true },
-  { market: "la", mechanic: "free-router", plan: "internet-500", segment: "wfh", objective: "max-connects", start: "2026-04-27", weeks: 6, roi: 0.4 },
-  { market: "sandiego", mechanic: "price-lock", plan: "internet-500", segment: "families", objective: "max-connects", start: "2026-05-04", weeks: 8, roi: 0.78, label: "Pilot Price Guarantee" },
-  { market: "nyc", mechanic: "bundle-credit", plan: "internet-500", segment: "mobile-first", objective: "max-connects", start: "2026-05-11", weeks: 6, roi: 0.66 },
+  { market: "dfw", mechanic: "bundle-guarantee", plan: "internet-500", segment: "families", objective: "max-connects", start: "2026-01-12", weeks: 10, roi: 0.95, label: "2-Year Bundle Price Guarantee" },
+  { market: "la", mechanic: "free-mobile", plan: "internet-500", segment: "mobile-first", objective: "max-connects", start: "2026-01-19", weeks: 8, roi: 0.88 },
+  { market: "nyc", mechanic: "promo-rate", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2026-02-02", weeks: 8, roi: 0.52 },
+  { market: "tampa", mechanic: "free-equipment", plan: "internet-gig", segment: "speed", objective: "max-connects", start: "2026-02-09", weeks: 6, roi: 0.48 },
+  { market: "charlotte", mechanic: "switcher-credit", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2026-02-16", weeks: 6, roi: 0.34 },
+  { market: "columbus", mechanic: "seasonal", plan: "internet-500", segment: "movers", objective: "max-connects", start: "2026-03-02", weeks: 8, roi: 1.02 },
+  { market: "austin", mechanic: "seasonal", plan: "internet-500", segment: "movers", objective: "max-connects", start: "2026-03-16", weeks: 8, roi: 0.92 },
+  { market: "phoenix", mechanic: "promo-rate", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2026-03-23", weeks: 8, roi: 0.7, label: "Pilot promo rate" },
+  { market: "milwaukee", mechanic: "channel-offer", plan: "internet-500", segment: "families", objective: "max-connects", start: "2026-04-06", weeks: 6, roi: 0.58 },
+  { market: "stlouis", mechanic: "free-internet", plan: "internet-100", segment: "wfh", objective: "max-connects", start: "2026-04-13", weeks: 6, roi: 0.12, fixed: true },
+  { market: "la", mechanic: "free-equipment", plan: "internet-500", segment: "wfh", objective: "max-connects", start: "2026-04-27", weeks: 6, roi: 0.4 },
+  { market: "sandiego", mechanic: "bundle-guarantee", plan: "internet-500", segment: "families", objective: "max-connects", start: "2026-05-04", weeks: 8, roi: 0.78, label: "Pilot bundle price guarantee" },
+  { market: "nyc", mechanic: "free-mobile", plan: "internet-500", segment: "mobile-first", objective: "max-connects", start: "2026-05-11", weeks: 6, roi: 0.66 },
+  { market: "dfw", mechanic: "free-equipment", plan: "internet-2gig", segment: "speed", objective: "max-connects", start: "2026-03-09", weeks: 6, roi: 0.58 },
+  { market: "phoenix", mechanic: "promo-rate", plan: "internet-2gig", segment: "speed", objective: "max-connects", start: "2026-05-18", weeks: 6, roi: 0.46 },
 ];
 
 const FY2025_SEEDS: CompletedSeed[] = [
-  { market: "dfw", mechanic: "intro-price", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2025-01-13", weeks: 8, roi: 0.55 },
-  { market: "la", mechanic: "speed-upgrade", plan: "internet-gig", segment: "speed", objective: "max-connects", start: "2025-01-27", weeks: 8, roi: 0.38 },
-  { market: "nyc", mechanic: "price-lock", plan: "internet-500", segment: "families", objective: "max-connects", start: "2025-02-10", weeks: 8, roi: 0.5 },
-  { market: "tampa", mechanic: "gift-card", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2025-03-03", weeks: 6, roi: 0.22 },
-  { market: "columbus", mechanic: "new-mover", plan: "internet-500", segment: "movers", objective: "max-connects", start: "2025-03-17", weeks: 8, roi: 0.74 },
-  { market: "austin", mechanic: "intro-price", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2025-04-07", weeks: 6, roi: 0.46 },
-  { market: "charlotte", mechanic: "waived-install", plan: "internet-100", segment: "wfh", objective: "max-connects", start: "2025-04-21", weeks: 6, roi: 0.28 },
-  { market: "milwaukee", mechanic: "referral", plan: "internet-500", segment: "families", objective: "max-connects", start: "2025-05-05", weeks: 6, roi: 0.47 },
+  { market: "dfw", mechanic: "promo-rate", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2025-01-13", weeks: 8, roi: 0.55 },
+  { market: "la", mechanic: "free-equipment", plan: "internet-gig", segment: "speed", objective: "max-connects", start: "2025-01-27", weeks: 8, roi: 0.38 },
+  { market: "nyc", mechanic: "bundle-guarantee", plan: "internet-500", segment: "families", objective: "max-connects", start: "2025-02-10", weeks: 8, roi: 0.5 },
+  { market: "tampa", mechanic: "switcher-credit", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2025-03-03", weeks: 6, roi: 0.22 },
+  { market: "columbus", mechanic: "seasonal", plan: "internet-500", segment: "movers", objective: "max-connects", start: "2025-03-17", weeks: 8, roi: 0.74 },
+  { market: "austin", mechanic: "promo-rate", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2025-04-07", weeks: 6, roi: 0.46 },
+  { market: "charlotte", mechanic: "free-internet", plan: "internet-100", segment: "wfh", objective: "max-connects", start: "2025-04-21", weeks: 6, roi: 0.28 },
+  { market: "milwaukee", mechanic: "channel-offer", plan: "internet-500", segment: "families", objective: "max-connects", start: "2025-05-05", weeks: 6, roi: 0.47 },
+  { market: "nyc", mechanic: "free-equipment", plan: "internet-2gig", segment: "speed", objective: "max-connects", start: "2025-04-14", weeks: 6, roi: 0.36 },
 ];
 
 const FY2024_SEEDS: CompletedSeed[] = [
-  { market: "dfw", mechanic: "gift-card", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2024-01-15", weeks: 8, roi: 0.26 },
-  { market: "la", mechanic: "intro-price", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2024-02-05", weeks: 8, roi: 0.3 },
-  { market: "nyc", mechanic: "speed-upgrade", plan: "internet-gig", segment: "speed", objective: "max-connects", start: "2024-02-26", weeks: 8, roi: 0.24 },
-  { market: "tampa", mechanic: "intro-price", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2024-03-18", weeks: 6, roi: 0.33 },
-  { market: "austin", mechanic: "new-mover", plan: "internet-500", segment: "movers", objective: "max-connects", start: "2024-04-08", weeks: 6, roi: 0.48 },
-  { market: "stlouis", mechanic: "free-router", plan: "internet-500", segment: "wfh", objective: "max-connects", start: "2024-05-06", weeks: 6, roi: 0.25 },
+  { market: "dfw", mechanic: "switcher-credit", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2024-01-15", weeks: 8, roi: 0.26 },
+  { market: "la", mechanic: "promo-rate", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2024-02-05", weeks: 8, roi: 0.3 },
+  { market: "nyc", mechanic: "free-equipment", plan: "internet-gig", segment: "speed", objective: "max-connects", start: "2024-02-26", weeks: 8, roi: 0.24 },
+  { market: "tampa", mechanic: "promo-rate", plan: "internet-500", segment: "switchers", objective: "max-connects", start: "2024-03-18", weeks: 6, roi: 0.33 },
+  { market: "austin", mechanic: "seasonal", plan: "internet-500", segment: "movers", objective: "max-connects", start: "2024-04-08", weeks: 6, roi: 0.48 },
+  { market: "stlouis", mechanic: "free-equipment", plan: "internet-500", segment: "wfh", objective: "max-connects", start: "2024-05-06", weeks: 6, roi: 0.25 },
+  { market: "la", mechanic: "free-equipment", plan: "internet-2gig", segment: "speed", objective: "max-connects", start: "2024-04-15", weeks: 6, roi: 0.2 },
 ];
 
 export const PERIOD_TARGETS: Record<number, PeriodTargets> = {
@@ -183,9 +187,9 @@ function buildCompleted(fy: number, seeds: CompletedSeed[]): Campaign[] {
     const incr = Math.min(0.74, Math.max(0.36, 0.38 + 0.32 * ((roi[i] - roiMin) / (roiMax - roiMin || 1)) + rng.range(-0.06, 0.06)));
     const incremental = Math.round(net[i] / (1 - edr));
     const connects = Math.round(incremental / incr);
-    const orders = Math.round(connects / ORDER_TO_INSTALL);
+    const orders = connects;
     const leadsRaw = orders / (m.conversion * rng.range(0.96, 1.04));
-    const attachRaw = 0.22 + 0.4 * segmentById(s.segment).bundle_propensity + (s.mechanic === "bundle-credit" ? 0.22 : 0);
+    const attachRaw = 0.22 + 0.4 * segmentById(s.segment).bundle_propensity + (s.mechanic === "free-mobile" ? 0.22 : 0);
     const fastRaw = s.plan === "internet-500" ? rng.range(0.22, 0.34) : rng.range(0.72, 0.86);
     return { s, i, edr, incremental, connects, orders, leadsRaw, attachRaw, fastRaw };
   });
@@ -253,51 +257,51 @@ export const COMPLETED: Campaign[] = [
 interface InflightSeed {
   id: string; market: string; mechanic: string; plan: string; segment: string; objective: ObjectiveId;
   label: string; start: string; weeks: number; budget: number; depth: number;
-  plannedOrders: number; ovp: number; cvp: number; costRatio: number; util: number; competitor: number;
-  backlog: number; flags: InflightFlag[]; shape: "decline" | "flat" | "late-drop" | "steady"; explanation: string;
+  plannedOrders: number; ovp: number; costRatio: number; competitor: number;
+  flags: InflightFlag[]; shape: "decline" | "flat" | "late-drop" | "steady"; explanation: string;
 }
 
 const INFLIGHT_SEEDS: InflightSeed[] = [
   {
-    id: "if-phoenix", market: "phoenix", mechanic: "intro-price", plan: "internet-500", segment: "switchers", objective: "max-connects",
-    label: "New-market launch Year-1 price", start: "2026-08-19", weeks: 8, budget: 640000, depth: 0.529, plannedOrders: 8750,
-    ovp: 0.76, cvp: 0.74, costRatio: 0.78, util: 0.74, competitor: 0.6, backlog: 3, flags: ["Underperform", "Competitor"], shape: "decline",
+    id: "if-phoenix", market: "phoenix", mechanic: "promo-rate", plan: "internet-500", segment: "switchers", objective: "max-connects",
+    label: "New-market launch promo rate", start: "2026-08-19", weeks: 8, budget: 640000, depth: 0.529, plannedOrders: 8750,
+    ovp: 0.76, costRatio: 0.78, competitor: 0.6, flags: ["Underperform", "Competitor"], shape: "decline",
     explanation: "Orders have run 24% behind plan for 3 straight weeks. AT&T Fiber is expanding 1 Gig in Tempe and Mesa clusters, and competitor-to-Spectrum switch messaging is under-indexing in paid search and inbound sales.",
   },
   {
-    id: "if-charlotte", market: "charlotte", mechanic: "gift-card", plan: "internet-500", segment: "switchers", objective: "max-connects",
-    label: "$200 prepaid card", start: "2026-08-12", weeks: 8, budget: 384000, depth: 0.529, plannedOrders: 2900,
-    ovp: 0.88, cvp: 0.62, costRatio: 0.62, util: 0.68, competitor: 0.2, backlog: 2, flags: ["Subsidy leakage"], shape: "flat",
+    id: "if-charlotte", market: "charlotte", mechanic: "switcher-credit", plan: "internet-500", segment: "switchers", objective: "max-connects",
+    label: "Switcher & buyout credits", start: "2026-08-12", weeks: 8, budget: 384000, depth: 0.529, plannedOrders: 2900,
+    ovp: 0.88, costRatio: 0.62, competitor: 0.2, flags: ["Subsidy leakage"], shape: "flat",
     explanation: "Orders are near plan, but the holdout shows 41% of connects would have happened at full price. Each truly incremental connect is costing 1.6x plan.",
   },
   {
-    id: "if-tampa", market: "tampa", mechanic: "new-mover", plan: "internet-500", segment: "movers", objective: "max-connects",
-    label: "Mover offer", start: "2026-08-31", weeks: 6, budget: 284310, depth: 0.529, plannedOrders: 2350,
-    ovp: 0.78, cvp: 0.74, costRatio: 0.8, util: 0.66, competitor: 0.85, backlog: 2, flags: ["Competitor", "Underperform"], shape: "late-drop",
+    id: "if-tampa", market: "tampa", mechanic: "seasonal", plan: "internet-500", segment: "movers", objective: "max-connects",
+    label: "Seasonal offer", start: "2026-08-31", weeks: 6, budget: 284310, depth: 0.529, plannedOrders: 2350,
+    ovp: 0.78, costRatio: 0.8, competitor: 0.85, flags: ["Competitor", "Underperform"], shape: "late-drop",
     explanation: "Orders fell sharply after AT&T Fiber launched 1 Gig at $60/mo in 6 ZIP clusters on Sep 8. New movers are comparing offers at the address-check step.",
   },
   {
-    id: "if-dfw", market: "dfw", mechanic: "speed-upgrade", plan: "internet-gig", segment: "speed", objective: "max-connects",
+    id: "if-dfw", market: "dfw", mechanic: "free-equipment", plan: "internet-gig", segment: "speed", objective: "max-connects",
     label: "Free 1 Gig upgrade", start: "2026-08-25", weeks: 8, budget: 520000, depth: 0.43, plannedOrders: 4100,
-    ovp: 0.88, cvp: 0.76, costRatio: 0.9, util: 0.96, competitor: 0.3, backlog: 6, flags: ["Install backlog"], shape: "steady",
-    explanation: "Demand is healthy, but weekday 8am-12pm install windows are 96% booked. Orders are waiting 6 days for a technician, which is slowing connects.",
+    ovp: 0.88, costRatio: 0.9, competitor: 0.3, flags: [], shape: "steady",
+    explanation: "Demand is healthy and orders are close to plan. The free 1 Gig upgrade is moving shoppers to the faster tier.",
   },
   {
-    id: "if-la", market: "la", mechanic: "bundle-credit", plan: "internet-500", segment: "mobile-first", objective: "max-connects",
+    id: "if-la", market: "la", mechanic: "free-mobile", plan: "internet-500", segment: "mobile-first", objective: "max-connects",
     label: "Internet + Mobile bundle", start: "2026-08-05", weeks: 8, budget: 450000, depth: 0.529, plannedOrders: 3600,
-    ovp: 0.93, cvp: 0.86, costRatio: 0.9, util: 0.7, competitor: 0.6, backlog: 2, flags: [], shape: "steady",
+    ovp: 0.93, costRatio: 0.9, competitor: 0.6, flags: [], shape: "steady",
     explanation: "Tracking close to plan. Mobile attach at connect is 61%, well above the 38% portfolio average.",
   },
   {
-    id: "if-columbus", market: "columbus", mechanic: "new-mover", plan: "internet-500", segment: "movers", objective: "max-connects",
-    label: "College move-in mover offer", start: "2026-08-10", weeks: 7, budget: 300000, depth: 0.529, plannedOrders: 2500,
-    ovp: 0.92, cvp: 0.86, costRatio: 0.92, util: 0.82, competitor: 0.4, backlog: 3, flags: [], shape: "steady",
-    explanation: "College move-in demand landed as forecast. Install windows near the University district are filling, so watch capacity.",
+    id: "if-columbus", market: "columbus", mechanic: "seasonal", plan: "internet-500", segment: "movers", objective: "max-connects",
+    label: "College move-in seasonal offer", start: "2026-08-10", weeks: 7, budget: 300000, depth: 0.529, plannedOrders: 2500,
+    ovp: 0.92, costRatio: 0.92, competitor: 0.4, flags: [], shape: "steady",
+    explanation: "College move-in demand landed as forecast. Watch how the offer holds up as move-in demand tapers.",
   },
   {
-    id: "if-nyc", market: "nyc", mechanic: "price-lock", plan: "internet-500", segment: "families", objective: "max-connects",
-    label: "2-Year Price Guarantee", start: "2026-09-01", weeks: 8, budget: 410000, depth: 0.41, plannedOrders: 3000,
-    ovp: 0.85, cvp: 0.8, costRatio: 0.84, util: 0.72, competitor: 0.6, backlog: 2, flags: ["Competitor"], shape: "flat",
+    id: "if-nyc", market: "nyc", mechanic: "bundle-guarantee", plan: "internet-500", segment: "families", objective: "max-connects",
+    label: "2-Year Bundle Price Guarantee", start: "2026-09-01", weeks: 8, budget: 410000, depth: 0.41, plannedOrders: 3000,
+    ovp: 0.85, costRatio: 0.84, competitor: 0.6, flags: ["Competitor"], shape: "flat",
     explanation: "Verizon Fios is running a 2 Gig promotion in Brooklyn and Queens. Orders are 15% behind plan in those clusters, and other clusters are on track.",
   },
 ];
@@ -330,7 +334,6 @@ function buildInflight(): Campaign[] {
     const series = daily.map((x) => ({ day: x.day, plan: Math.round(x.plan), orders: Math.round(x.orders * fix) }));
     const plannedToDate = series.reduce((a, x) => a + x.plan, 0);
     const ordersToDate = Math.round(plannedToDate * s.ovp);
-    const predictedConnects = Math.round(plannedToDate * ORDER_TO_INSTALL * 0.86);
     const plannedSpend = s.budget * (day / total);
     const sim = simulate({ market: m, mechanic_id: s.mechanic, plan_id: s.plan, segment_id: s.segment, objective: s.objective, discount_depth: s.depth, promo_months: mech.promo_months, weeks: s.weeks, budget: s.budget, new_to_spectrum_only: true });
     return {
@@ -360,13 +363,9 @@ function buildInflight(): Campaign[] {
         total_days: total,
         orders_to_date: ordersToDate,
         planned_orders_to_date: plannedToDate,
-        connects_to_date: Math.round(predictedConnects * s.cvp),
-        predicted_connects_to_date: predictedConnects,
         // spend is tracked so that planned cost per order / actual cost per order = costRatio
         spend_to_date: (plannedSpend / plannedToDate) * ordersToDate / s.costRatio,
         planned_spend_to_date: plannedSpend,
-        install_backlog_days: s.backlog,
-        install_util: s.util,
         competitor_pressure: s.competitor,
         flags: s.flags,
         daily: series,

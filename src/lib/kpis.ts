@@ -12,8 +12,6 @@ import { clamp, mean, sum } from "./utils";
 // ---------------------------------------------------------------------------
 /** Contribution margin applied to subscriber revenue. */
 export const MARGIN_PCT = 0.63;
-/** Share of orders that become completed installs. */
-export const ORDER_TO_INSTALL = 0.93;
 /** Monthly attrition after the 90-day window (used in the 24-month value curve). */
 export const POST_90D_ATTRITION = 0.016;
 export const VALUE_HORIZON_MONTHS = 24;
@@ -32,8 +30,8 @@ export interface KpiDef {
 }
 
 export const KPI_DICTIONARY: KpiDef[] = [
-  { group: "Acquisition", name: "Gross connects", definition: "New Internet installs completed in the period", formula: "count(installs)", unit: "#", better: "up", source: "Billing / order management: completed installs by account and date" },
-  { group: "Acquisition", name: "Campaign connects", definition: "Connects attributed to a campaign's offer code or exposure", formula: "count(installs with campaign_id)", unit: "#", better: "up", source: "Order management: installs carrying the campaign offer code or exposure ID" },
+  { group: "Acquisition", name: "Gross connects", definition: "New customers who bought a broadband plan in the period", formula: "count(orders)", unit: "#", better: "up", source: "Order management: plan orders by account and date" },
+  { group: "Acquisition", name: "Campaign connects", definition: "Connects attributed to a campaign's offer code or exposure", formula: "count(orders with campaign_id)", unit: "#", better: "up", source: "Order management: orders carrying the campaign offer code or exposure ID" },
   { group: "Acquisition", name: "Baseline connects", definition: "Connects the control (holdout) group predicts without the offer", formula: "control_rate x exposed_households", unit: "#", better: "n/a", source: "Test design: holdout (control) cell order rate × exposed households" },
   { group: "Acquisition", name: "Incremental connects", definition: "Broadband connections above baseline that the promotion caused (campaign connects minus holdout baseline)", formula: "campaign_connects - baseline_connects", unit: "#", better: "up", source: "Derived from campaign connects and holdout baseline" },
   { group: "Acquisition", name: "Net incremental connects", definition: "Incremental connects still active at day 90", formula: "incremental_connects x (1 - early_disconnect_rate)", unit: "#", better: "up", source: "Billing: day-90 account status of incremental connects" },
@@ -43,7 +41,6 @@ export const KPI_DICTIONARY: KpiDef[] = [
   { group: "Conversion", name: "Serviceability rate", definition: "Address checks that are serviceable", formula: "serviceable_checks / address_checks", unit: "%", better: "up", source: "Web analytics address-check events + serviceability (address) database" },
   { group: "Conversion", name: "Checkout abandonment", definition: "Carts that do not become orders", formula: "1 - orders / carts", unit: "%", better: "down", source: "Web analytics: cart and order events" },
   { group: "Conversion", name: "Abandonment recovery rate", definition: "Abandoned carts that order within 14 days after a reminder or incentive", formula: "recovered_orders / abandoned_carts_contacted", unit: "%", better: "up", source: "Marketing automation: abandoned carts contacted + orders within 14 days" },
-  { group: "Conversion", name: "Order-to-install rate", definition: "Orders that become completed installs", formula: "installs / orders", unit: "%", better: "up", source: "Order management orders + billing install dates" },
   { group: "Conversion", name: "Intent score", definition: "Predicted probability a visitor or lead orders", formula: "model output x 100", unit: "0-100", better: "n/a", source: "Propensity model on clickstream and CRM features" },
   { group: "Conversion", name: "Uplift score", definition: "Increase in order probability caused by the offer", formula: "P(order | offer) - P(order | no offer)", unit: "pp", better: "up", source: "Uplift model trained on randomised offer vs holdout tests" },
   { group: "Value", name: "ARPU at connect", definition: "Average monthly Internet revenue per new connect after the discount", formula: "list_price - monthly_discount", unit: "$/mo", better: "up", source: "Billing: first full invoice Internet charges after discounts" },
@@ -61,18 +58,16 @@ export const KPI_DICTIONARY: KpiDef[] = [
   { group: "Market", name: "Fiber overlap", definition: "Passings where a fiber competitor also serves", formula: "passings_with_fiber / passings", unit: "%", better: "n/a", source: "Competitive footprint data (e.g. public broadband maps) matched to passings" },
   { group: "Market", name: "Opportunity score", definition: "Ranks where an extra promo dollar adds the most connects", formula: "0.35 x headroom + 0.25 x demand + 0.20 x new_movers - 0.20 x competitive_pressure (each scaled 0-100)", unit: "0-100", better: "up", source: "Derived from penetration, demand (search, address checks), mover data and competitive pressure" },
   { group: "Market", name: "New-mover capture rate", definition: "New-mover households in footprint that connect within 60 days", formula: "new_mover_connects / new_mover_households", unit: "%", better: "up", source: "Mover data (change-of-address feeds) matched to new connects" },
-  { group: "Operations", name: "Install capacity utilisation", definition: "Technician slots booked in a window", formula: "booked_slots / available_slots", unit: "%", better: "keep under 90%", source: "Workforce management: booked vs available technician slots" },
-  { group: "Operations", name: "Install backlog", definition: "Days until the next free install slot", formula: "next_open_slot_date - today", unit: "days", better: "down", source: "Workforce management: next open install slot" },
   { group: "Campaign health", name: "Orders vs forecast", definition: "Orders to date against forecast to date", formula: "orders_to_date / planned_orders_to_date", unit: "%", better: "up", source: "Order management actuals vs campaign plan" },
-  { group: "Campaign health", name: "Health score", definition: "Composite live score", formula: "40% orders_vs_forecast + 25% connects_vs_forecast + 15% cost_vs_budget + 10% capacity + 10% competitor (each 0-100)", unit: "0-100", better: "up", source: "Derived from orders, connects, cost, capacity and competitor signals" },
+  { group: "Campaign health", name: "Health score", definition: "Composite live score", formula: "60% orders_vs_forecast + 20% cost_vs_budget + 20% competitor (each 0-100)", unit: "0-100", better: "up", source: "Derived from orders, connects, cost, capacity and competitor signals" },
   { group: "Campaign health", name: "Confidence score", definition: "Model confidence in a recommendation's prediction", formula: "model output", unit: "%", better: "up", source: "Model output (width of the prediction interval)" },
   { group: "Channel", name: "Lead quality score", definition: "Average intent score of a channel's leads", formula: "mean(intent_score)", unit: "0-100", better: "up", source: "CRM leads scored by the intent model" },
   { group: "Channel", name: "Cost per order", definition: "Channel spend per order", formula: "channel_spend / orders", unit: "$", better: "down", source: "Media spend by channel ÷ attributed orders" },
-  { group: "Post-event", name: "New customers won", definition: "New broadband customers who signed up because of the promotion and were still active after 90 days. Customers who would have joined anyway are not counted.", formula: "Promo connects − baseline (would have joined anyway) − customers who left within 90 days", unit: "#", better: "up", source: "Order management + holdout (control) group + billing day-90 status" },
+  { group: "Post-event", name: "New customers won", definition: "New broadband customers who signed up because of the promotion and were still active after 90 days. Customers who would have joined anyway are not counted.", formula: "Promo connects − baseline (would have joined anyway) − customers who left within 90 days", unit: "#", better: "up", source: "Sign-up management + holdout (control) group + billing day-90 status" },
   { group: "Post-event", name: "Return on promo spend", definition: "Profit earned on every $1 of promo money, after the $1 is paid back. 50% means each $1 spent came back as $1.50.", formula: "(Incremental net adds × 24-month value × margin − promo spend) ÷ promo spend", unit: "%", better: "up", source: "Derived from net adds, 24-month customer value, margin and promo spend" },
   { group: "Post-event", name: "Cost per new customer", definition: "Promo money it took to win one truly extra customer. Lower is better.", formula: "Promo spend ÷ incremental net adds", unit: "$", better: "down", source: "Finance promo ledger and incremental net adds" },
   { group: "Post-event", name: "Value per customer (2 years)", definition: "Revenue one incremental customer is expected to bring in over their first 24 months, allowing for customers who leave.", formula: "Monthly bill × chance the customer is still active, added up over 24 months", unit: "$", better: "up", source: "Billing revenue + cohort disconnect (survival) curves" },
-  { group: "Post-event", name: "Leads that ordered", definition: "Of all qualified leads, the share that placed an order. The target is 30%.", formula: "Orders placed ÷ qualified leads", unit: "%", better: "up", source: "CRM: qualified leads, order management: orders" },
+  { group: "Post-event", name: "Leads that ordered", definition: "Of all qualified leads, the share that ordered. The target is 30%.", formula: "Orders placed ÷ qualified leads", unit: "%", better: "up", source: "CRM: qualified leads, order management: orders" },
   { group: "Post-event", name: "Also took Mobile", definition: "Share of new broadband customers who also added a Spectrum Mobile line within 30 days.", formula: "New customers with a mobile line ÷ all new customers", unit: "%", better: "up", source: "Billing: new Internet accounts with a Spectrum Mobile line within 30 days" },
   { group: "Post-event", name: "Wasted discount spend", definition: "Promo money spent on discounts for customers who would have signed up anyway. Lower is better.", formula: "Promo spend × share of promo connects that would have happened anyway", unit: "$", better: "down", source: "Derived from promo spend and holdout baseline" },
 ];
@@ -96,7 +91,6 @@ export const leadToOrderConversion = (orders: number, qualifiedLeads: number) =>
 export const serviceabilityRate = (serviceable: number, addressChecks: number) => safeDiv(serviceable, addressChecks);
 export const checkoutAbandonment = (orders: number, carts: number) => (carts === 0 ? 0 : 1 - orders / carts);
 export const abandonmentRecoveryRate = (recovered: number, contacted: number) => safeDiv(recovered, contacted);
-export const orderToInstallRate = (installs: number, orders: number) => safeDiv(installs, orders);
 export const intentScore = (probability: number) => probability * 100;
 export const upliftScore = (pWithOffer: number, pWithout: number) => pWithOffer - pWithout;
 
@@ -222,14 +216,6 @@ export function clusterPenetration(z: ZipCluster) {
 // ---------------------------------------------------------------------------
 // OPERATIONS
 // ---------------------------------------------------------------------------
-export const installUtilisation = (booked: number, available: number) => safeDiv(booked, available);
-export const installBacklogDays = (nextOpenSlot: Date, today: Date) =>
-  Math.max(0, Math.round((nextOpenSlot.getTime() - today.getTime()) / 86400000));
-export type CapacityBand = "Low" | "Moderate" | "High" | "Near capacity";
-export const capacityBand = (util: number): CapacityBand =>
-  util < 0.6 ? "Low" : util < 0.8 ? "Moderate" : util <= 0.9 ? "High" : "Near capacity";
-export const capacityRisk = (util: number): "Low" | "Medium" | "High" =>
-  util < 0.8 ? "Low" : util <= 0.9 ? "Medium" : "High";
 
 // ---------------------------------------------------------------------------
 // CAMPAIGN HEALTH
@@ -237,10 +223,9 @@ export const capacityRisk = (util: number): "Low" | "Medium" | "High" =>
 export const ordersVsPlan = (ordersToDate: number, plannedToDate: number) => safeDiv(ordersToDate, plannedToDate);
 /** Map a performance ratio (actual / plan) to 0-100. 100% of plan or better = 100; 60% of plan = 0. */
 export const ratioScore = (ratio: number) => clamp(100 - (1 - ratio) * 250, 0, 100);
-export const capacityScore = (util: number) => clamp(100 - Math.max(0, util - 0.75) * 400, 0, 100);
 export const competitorScore = (pressure: number) => clamp(100 - pressure * 100, 0, 100);
-export function healthScore(p: { ordersVsPlan: number; connectsVsPredicted: number; costVsPlan: number; capacity: number; competitor: number }) {
-  return 0.4 * p.ordersVsPlan + 0.25 * p.connectsVsPredicted + 0.15 * p.costVsPlan + 0.1 * p.capacity + 0.1 * p.competitor;
+export function healthScore(p: { ordersVsPlan: number; costVsPlan: number; competitor: number }) {
+  return 0.6 * p.ordersVsPlan + 0.2 * p.costVsPlan + 0.2 * p.competitor;
 }
 export type HealthStatus = "Healthy" | "Watch" | "Critical";
 export const healthStatus = (score: number): HealthStatus => (score >= 70 ? "Healthy" : score >= 50 ? "Watch" : "Critical");
@@ -248,20 +233,17 @@ export const healthStatus = (score: number): HealthStatus => (score >= 70 ? "Hea
 export function inflightHealth(c: Campaign) {
   const f = c.inflight!;
   const ovp = ordersVsPlan(f.orders_to_date, f.planned_orders_to_date);
-  const cvp = safeDiv(f.connects_to_date, f.predicted_connects_to_date);
   const plannedCpo = safeDiv(f.planned_spend_to_date, f.planned_orders_to_date);
   const actualCpo = safeDiv(f.spend_to_date, f.orders_to_date);
   const costRatio = safeDiv(plannedCpo, actualCpo);
   const components = {
     ordersVsPlan: ratioScore(ovp),
-    connectsVsPredicted: ratioScore(cvp),
     costVsPlan: ratioScore(costRatio),
-    capacity: capacityScore(f.install_util),
     competitor: competitorScore(f.competitor_pressure),
   };
   const score = Math.round(healthScore(components));
   const remainingBudget = c.budget * (1 - f.day / f.total_days);
-  return { ovp, cvp, costRatio, components, score, status: healthStatus(score), remainingBudget };
+  return { ovp, costRatio, components, score, status: healthStatus(score), remainingBudget };
 }
 
 // ---------------------------------------------------------------------------
@@ -409,13 +391,11 @@ export interface FunnelSummary {
   carts: number;
   checkouts: number;
   orders: number;
-  installs: number;
   abandoned_contacted: number;
   recovered_orders: number;
   serviceability: number;
   abandonment: number;
   recovery: number;
-  orderToInstall: number;
 }
 export function summarizeFunnel(rows: FunnelSnapshot[]): FunnelSummary {
   const t = (k: keyof FunnelSnapshot) => sum(rows.map((r) => r[k] as number));
@@ -427,7 +407,6 @@ export function summarizeFunnel(rows: FunnelSnapshot[]): FunnelSummary {
     carts: t("carts"),
     checkouts: t("checkouts"),
     orders: t("orders"),
-    installs: t("installs"),
     abandoned_contacted: t("abandoned_contacted"),
     recovered_orders: t("recovered_orders"),
   };
@@ -436,7 +415,6 @@ export function summarizeFunnel(rows: FunnelSnapshot[]): FunnelSummary {
     serviceability: serviceabilityRate(s.serviceable, s.address_checks),
     abandonment: checkoutAbandonment(s.orders, s.carts),
     recovery: abandonmentRecoveryRate(s.recovered_orders, s.abandoned_contacted),
-    orderToInstall: orderToInstallRate(s.installs, s.orders),
   };
 }
 

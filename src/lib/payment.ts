@@ -67,8 +67,6 @@ export function projectInflight(c: Campaign, payments: string[]): Campaign {
       ...f,
       orders_to_date: Math.round(f.orders_to_date * share),
       planned_orders_to_date: Math.round(f.planned_orders_to_date * share),
-      connects_to_date: Math.round(f.connects_to_date * share),
-      predicted_connects_to_date: Math.round(f.predicted_connects_to_date * share),
       spend_to_date: f.spend_to_date * share,
       planned_spend_to_date: f.planned_spend_to_date * share,
       daily: f.daily.map((d) => ({ ...d, orders: Math.round(d.orders * share), plan: Math.round(d.plan * share) })),

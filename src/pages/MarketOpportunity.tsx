@@ -205,7 +205,7 @@ function ClusterPanel({ z, avg }: { z: ZipCluster; avg: number }) {
 }
 
 // ---------------------------------------------------------------------------
-// Recommended plans by ZIP cluster: chosen from historical campaigns, sized with the simulation model
+// Recommended promotions by ZIP cluster: chosen from historical campaigns, sized with the simulation model
 // ---------------------------------------------------------------------------
 interface ClusterRec {
   z: ZipCluster;
@@ -223,30 +223,25 @@ interface ClusterRec {
 const headroomOf = (z: ZipCluster) => z.passings * (1 - z.penetration);
 
 /**
- * Recommendation for each ZIP cluster from completed campaigns only. The best plan + offer is the one with the
- * highest ROI in the same kind of market. Its expected uplift and spend are the typical past result per ZIP
+ * Recommendation for each ZIP cluster from completed campaigns only. The best promotion (offer) is the one with the
+ * highest ROI in the same kind of market, paired with the plan it has run on most. Its expected uplift and spend are the typical past result per ZIP
  * cluster covered, scaled by this cluster's homes not yet customers relative to the clusters it ran in.
  */
 function recommend(marketId: string): ClusterRec[] {
-  const usedPlans = new Set<string>();
-  const usedCombos = new Set<string>();
+  const usedOffers = new Set<string>();
   const clusters = ZIP_CLUSTERS.filter((z) => z.market_id === marketId).sort((a, b) => headroomOf(b) - headroomOf(a));
   const rank = (pool: typeof COMPLETED) =>
-    Object.values(groupBy(pool, (c) => `${c.plan_id}|${c.mechanic_id}`))
-      .map((cs) => ({ key: `${cs[0].plan_id}|${cs[0].mechanic_id}`, cs, s: summarizeCampaigns(cs) }))
+    Object.values(groupBy(pool, (c) => c.mechanic_id))
+      .map((cs) => ({ key: cs[0].mechanic_id, cs, s: summarizeCampaigns(cs) }))
       .filter((x) => x.s.incremental > 0)
       .sort((a, b) => b.s.aggregateRoi - a.s.aggregateRoi);
   const all = rank(COMPLETED.filter((c) => c.actual));
   return clusters.map((z) => {
     const same = rank(COMPLETED.filter((c) => c.actual && marketById(c.market_id).market_type === z.market_type));
-    // Best combo for this kind of market; spread across clusters so each ZIP area gets a different plan where history allows.
+    // Best promotion for this kind of market; spread across clusters so each ZIP area gets a different promotion where history allows.
     const ranked = [...same, ...all.filter((x) => !same.some((y) => y.key === x.key))];
-    const best =
-      ranked.find((x) => !usedPlans.has(x.cs[0].plan_id) && !usedCombos.has(x.key)) ??
-      ranked.find((x) => !usedCombos.has(x.key)) ??
-      ranked[0];
-    usedPlans.add(best.cs[0].plan_id);
-    usedCombos.add(best.key);
+    const best = ranked.find((x) => !usedOffers.has(x.key)) ?? ranked[0];
+    usedOffers.add(best.key);
     const per = best.s.metrics.map((m) => {
       const ids = m.campaign.zip_cluster_ids.length ? m.campaign.zip_cluster_ids : [z.id];
       const cl = ZIP_CLUSTERS.filter((x) => ids.includes(x.id));
@@ -255,9 +250,12 @@ function recommend(marketId: string): ClusterRec[] {
       return { uplift: (m.incremental / ids.length) * f, spend: (m.investment / ids.length) * f, weeks: m.campaign.weeks };
     });
     const c0 = best.cs[0];
+    const planCount = new Map<string, number>();
+    best.cs.forEach((c) => planCount.set(c.plan_id, (planCount.get(c.plan_id) ?? 0) + 1));
+    const topPlan = [...planCount.entries()].sort((a, b) => b[1] - a[1])[0][0];
     return {
       z,
-      plan: planById(c0.plan_id),
+      plan: planById(topPlan),
       offer: mechanicById(c0.mechanic_id),
       campaigns: best.cs.length,
       roi: best.s.aggregateRoi,
@@ -276,10 +274,10 @@ function ZipRecommendations({ marketId, className }: { marketId: string; classNa
   const m = marketById(marketId);
   const all = React.useMemo(() => recommend(marketId), [marketId]);
   const [pick, setPick] = React.useState<string | null>(null);
-  const [planF, setPlanF] = React.useState("all");
-  React.useEffect(() => { setPlanF("all"); setPick(null); }, [marketId]);
-  const plans = Array.from(new Map(all.map((r) => [r.plan.id, r.plan.name])).entries());
-  const recs = all.filter((r) => planF === "all" || r.plan.id === planF).sort((a, b) => b.uplift - a.uplift);
+  const [offerF, setOfferF] = React.useState("all");
+  React.useEffect(() => { setOfferF("all"); setPick(null); }, [marketId]);
+  const offers = Array.from(new Map(all.map((r) => [r.offer.id, r.offer.name])).entries());
+  const recs = all.filter((r) => offerF === "all" || r.offer.id === offerF).sort((a, b) => b.uplift - a.uplift);
   const sel = recs.find((r) => r.z.id === pick) ?? recs[0];
   const axis = { fontSize: 11, fill: "#5B6678" };
   const ClusterTick = (props: { x?: number; y?: number; payload?: { value: string; index: number } }) => {
@@ -298,15 +296,15 @@ function ZipRecommendations({ marketId, className }: { marketId: string; classNa
   return (
     <Card className={className}>
       <CardHeader
-        title={`AI recommended plans · ${m.name}`}
+        title={`AI recommended promotions · ${m.name}`}
         subtitle="Select a ZIP cluster (or its bar) to see the detail"
       />
       <CardContent>
         <div className="mb-3 flex flex-wrap items-center gap-3 text-[12px]">
-          <label className="flex items-center gap-1.5 text-ink-muted">Plan
-            <select className={selectCls} value={planF} onChange={(e) => { setPlanF(e.target.value); setPick(null); }}>
-              <option value="all">All plans</option>
-              {plans.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          <label className="flex items-center gap-1.5 text-ink-muted">Promotion
+            <select className={selectCls} value={offerF} onChange={(e) => { setOfferF(e.target.value); setPick(null); }}>
+              <option value="all">All promotions</option>
+              {offers.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
         </div>
@@ -329,8 +327,8 @@ function ZipRecommendations({ marketId, className }: { marketId: string; classNa
                       <div className="text-[11px] text-ink-muted num">ZIPs {r.z.zip_codes.slice(0, 2).join(", ")}{r.z.zip_codes.length > 2 ? "…" : ""}</div>
                     </div>
                     <div className="mt-0.5 text-[12px]">
-                      <span className="font-semibold text-teal-700">{r.plan.name}</span>
-                      <span className="text-ink-muted"> · {r.offer.name}</span>
+                      <span className="font-semibold text-teal-700">{r.offer.name}</span>
+                      <span className="text-ink-muted"> · {r.plan.name}</span>
                     </div>
                   </button>
                 );
@@ -340,9 +338,9 @@ function ZipRecommendations({ marketId, className }: { marketId: string; classNa
             <div className="rounded-lg border border-line bg-page/40 p-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="text-[14px] font-semibold">{sel.z.name} · {sel.plan.name}</div>
+                  <div className="text-[14px] font-semibold">{sel.z.name} · {sel.offer.name}</div>
                   <div className="text-[11.5px] text-ink-muted">
-                    {fmtUSD(sel.plan.year1_price)}/mo Year-1 · {sel.offer.name} · {sel.weeks}-week campaign · ZIPs {sel.z.zip_codes.join(", ")}
+                    {sel.offer.name} on {sel.plan.name} ({fmtUSD(sel.plan.year1_price)}/mo Year-1) · {sel.weeks}-week campaign · ZIPs {sel.z.zip_codes.join(", ")}
                   </div>
                 </div>
                 <Badge variant="outline">{MARKET_TYPE_LABEL[sel.z.market_type]}</Badge>
@@ -386,7 +384,7 @@ function ZipRecommendations({ marketId, className }: { marketId: string; classNa
                         return (
                           <div className="rounded-md border border-line bg-white px-2.5 py-1.5 text-[11.5px] shadow">
                             <div className="font-semibold">{d.name}</div>
-                            <div>{d.plan} · {d.offer}</div>
+                            <div>{d.offer} · {d.plan}</div>
                             <div className="num">Uplift +{fmtNum(d.uplift)} · Spend {fmtUSD(d.spend)}</div>
                             <div className="num">Cost ${fmtNum(d.cost)} per connection · Expected ROI {fmtPct(d.roi, 0)}</div>
                           </div>
@@ -406,7 +404,7 @@ function ZipRecommendations({ marketId, className }: { marketId: string; classNa
                 </ResponsiveContainer>
               </div>
               <div className="mt-1 text-[11px] leading-snug text-ink-muted">
-                <b className="text-ink">Why:</b> in {MARKET_TYPE_LABEL[sel.z.market_type].toLowerCase()} markets this plan and offer returned about {fmtPct(sel.roi, 0)} ROI in past campaigns, which is the expected ROI here.
+                <b className="text-ink">Why:</b> in {MARKET_TYPE_LABEL[sel.z.market_type].toLowerCase()} markets this promotion returned about {fmtPct(sel.roi, 0)} ROI in past campaigns, which is the expected ROI here.
                 {sel.z.fiber_available ? " A fiber rival is present." : ""}{sel.z.new_movers_90d > 0 ? ` ${fmtNum(sel.z.new_movers_90d)} new movers in the last 90 days.` : ""}
               </div>
             </div>

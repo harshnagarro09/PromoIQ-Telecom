@@ -193,10 +193,10 @@ export function trendSeries(summary: PortfolioSummary, fy: number, grain: Grain)
 
 // ---------------------------------------------------------------------------
 export function useInflight() {
-  const { filters } = useApp();
+  const { filters, launched } = useApp();
   return React.useMemo(
-    () => INFLIGHT.filter((c) => campaignMatches(c, filters)).map((c) => projectInflight(c, filters.payments)).map((c) => ({ campaign: c, health: inflightHealth(c) })),
-    [filters],
+    () => [...INFLIGHT, ...launched].filter((c) => campaignMatches(c, filters)).map((c) => projectInflight(c, filters.payments)).map((c) => ({ campaign: c, health: inflightHealth(c) })),
+    [filters, launched],
   );
 }
 

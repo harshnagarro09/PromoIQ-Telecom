@@ -63,6 +63,6 @@ export function buildDataContext(upcoming: Campaign[], alerts: Alert[] = SEED_AL
       attention_reason: c.attention_reason ?? null,
     })),
     active_alerts: alerts.filter((a) => a.status === "active").map((a) => ({ id: a.id, severity: a.severity, type: a.type, title: a.title, impact: a.impact_label, market: marketById(a.market_id).name })),
-    guardrails: { min_roi: 0.15, max_install_capacity: 0.9, min_arpu_usd: 40, max_payback_months: 18 },
+    guardrails: { min_roi: 0.15, min_arpu_usd: 40, max_payback_months: 18 },
   };
 }

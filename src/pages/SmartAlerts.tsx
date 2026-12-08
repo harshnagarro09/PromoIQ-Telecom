@@ -114,7 +114,7 @@ export default function SmartAlerts() {
                 <Badge variant={st.badge} className="justify-center whitespace-normal py-1 text-center text-[11px]">{a.impact_label}</Badge>
                 <div className="flex gap-2">
                   <Button size="sm" className="flex-1" onClick={() => counterOffer(a)}>
-                    <SlidersHorizontal /> {isMoverAlert(a) ? "Mover offer" : "Counter-offer"}
+                    <SlidersHorizontal /> {isMoverAlert(a) ? "Seasonal offer" : "Counter-offer"}
                   </Button>
                   <Button
                     size="sm"

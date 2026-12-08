@@ -17,20 +17,17 @@ import { useInflight } from "@/state/selectors";
 const INTERVENTION: Record<InflightFlag, { text: string; confidence: number }> = {
   Underperform: { text: "Raise paid-search bids on switch-intent keywords and add a $10/mo extra discount for the remaining weeks. Expected to recover 9 pp of orders vs forecast.", confidence: 0.78 },
   Competitor: { text: "Launch a targeted counter-offer in the ZIP clusters where the competitor is active instead of deepening the discount footprint-wide.", confidence: 0.82 },
-  "Install backlog": { text: "Throttle paid media on weekday mornings and steer bookings to 12-4pm windows (59-78% booked) to cut the backlog to 3 days.", confidence: 0.86 },
   "Subsidy leakage": { text: "Restrict the offer to new-to-Spectrum households and cut the card to $100. The holdout suggests leakage falls to about 25%.", confidence: 0.8 },
 };
 
 const FLAG_LABEL: Record<InflightFlag, string> = {
   Underperform: "Under-promoting",
   Competitor: "Competitor pressure",
-  "Install backlog": "Install backlog",
   "Subsidy leakage": "Over-discounting",
 };
 const FLAG_CLS: Record<InflightFlag, string> = {
   Underperform: "bg-amber-100 text-amber-700",
   Competitor: "bg-danger-50 text-danger-700",
-  "Install backlog": "bg-info-50 text-info",
   "Subsidy leakage": "bg-slate-100 text-slate-700",
 };
 
@@ -40,8 +37,6 @@ export default function InFlight() {
   const action = rows.filter((r) => r.health.status !== "Healthy");
   const orders = sum(rows.map((r) => r.campaign.inflight!.orders_to_date));
   const plannedOrders = sum(rows.map((r) => r.campaign.inflight!.planned_orders_to_date));
-  const connects = sum(rows.map((r) => r.campaign.inflight!.connects_to_date));
-  const plannedConnects = sum(rows.map((r) => r.campaign.inflight!.connects_to_date / Math.max(0.01, r.health.cvp)));
   const spend = sum(rows.map((r) => r.campaign.inflight!.spend_to_date));
   const pct = (a: number, b: number) => (b ? a / b : 0);
 
@@ -50,8 +45,7 @@ export default function InFlight() {
       <KpiRow>
         <KpiCard label="Live campaigns" value={rows.length} sub="running this week" />
         <KpiCard label="Orders vs forecast" value={fmtPct(pct(orders, plannedOrders), 0)} tone={pct(orders, plannedOrders) >= 0.9 ? "teal" : "amber"} sub={`${fmtNum(orders)} of ${fmtNum(plannedOrders)} forecast to date`} />
-        <KpiCard label="New connections vs forecast" value={fmtPct(pct(connects, plannedConnects), 0)} tone={pct(connects, plannedConnects) >= 0.9 ? "teal" : "amber"} sub={`${fmtNum(connects)} of ${fmtNum(Math.round(plannedConnects))} forecast to date`} />
-        <KpiCard label="Cost per new connection" value={connects ? fmtUSD(spend / connects) : "–"} sub={`${fmtUSD(spend)} promo spend to date`} />
+        <KpiCard label="Cost per order" value={orders ? fmtUSD(spend / orders) : "–"} sub={`${fmtUSD(spend)} promo spend to date`} />
         <KpiCard label="Campaigns needing action" value={action.length} tone={action.length ? "red" : "teal"} sub="behind forecast or at risk" />
       </KpiRow>
 
@@ -60,7 +54,7 @@ export default function InFlight() {
           title="Live campaigns"
           subtitle="Click a campaign for its orders trend and the suggested action"
           right={
-            <Button size="sm" variant="outline" onClick={() => exportCsv("in-flight-campaigns.csv", rows.map(({ campaign: c, health: h }) => ({ Campaign: c.name, Day: c.inflight!.day, "Total days": c.inflight!.total_days, "Orders to date": c.inflight!.orders_to_date, "Forecast orders": c.inflight!.planned_orders_to_date, "Connections to date": c.inflight!.connects_to_date, "Install backlog (days)": c.inflight!.install_backlog_days, Flags: c.inflight!.flags.map((x) => FLAG_LABEL[x]).join("; "), Status: h.status })))}>
+            <Button size="sm" variant="outline" onClick={() => exportCsv("in-flight-campaigns.csv", rows.map(({ campaign: c, health: h }) => ({ Campaign: c.name, Day: c.inflight!.day, "Total days": c.inflight!.total_days, "Orders to date": c.inflight!.orders_to_date, "Forecast orders": c.inflight!.planned_orders_to_date, Flags: c.inflight!.flags.map((x) => FLAG_LABEL[x]).join("; "), Status: h.status })))}>
               <Download /> Export CSV
             </Button>
           }

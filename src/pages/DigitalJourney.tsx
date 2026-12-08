@@ -14,7 +14,7 @@ import { summarizeFunnel } from "@/lib/kpis";
 import { cn, groupBy, sum } from "@/lib/utils";
 import { useApp } from "@/state/AppContext";
 
-type StageKey = "visits" | "address_checks" | "serviceable" | "plan_browse" | "carts" | "checkouts" | "orders" | "installs";
+type StageKey = "visits" | "address_checks" | "serviceable" | "plan_browse" | "carts" | "checkouts" | "orders";
 const STAGES: { key: StageKey; label: string; phase: string; fix: string }[] = [
   { key: "visits", label: "Visit", phase: "Discover", fix: "Match the landing page to the traffic source and the promoted plan" },
   { key: "address_checks", label: "Address check", phase: "Discover", fix: "Put the address check above the fold on the homepage and plan pages" },
@@ -23,7 +23,6 @@ const STAGES: { key: StageKey; label: string; phase: string; fix: string }[] = [
   { key: "carts", label: "Cart", phase: "Buy", fix: "Show what is included and the Year-1 price next to the total" },
   { key: "checkouts", label: "Checkout", phase: "Buy", fix: "Pre-fill details from the address check and save progress by email or SMS" },
   { key: "orders", label: "Order", phase: "Buy", fix: "Show AutoPay credit and payment options before the final step" },
-  { key: "installs", label: "Installed", phase: "Activate", fix: "Lead with capacity-aware install dates and offer self-install" },
 ];
 
 type Period = "7" | "14" | "30";
@@ -122,11 +121,6 @@ function Recovery({ rows }: { rows: FunnelSnapshot[] }) {
   const f = summarizeFunnel(rows);
   const abandoned = f.carts - f.orders;
   const lift = f.abandoned_contacted * 0.05; // +5 points of recovery on contacted carts
-  const playbook = [
-    { when: "Within 1 hour of leaving checkout", what: "Reminder by email or SMS with the saved cart and Year-1 price", who: "Everyone who gave contact details" },
-    { when: "Next day", what: "Offer help: install-date options, self-install, plan comparison", who: "High-intent visitors (score 70+)" },
-    { when: "Day 3", what: "A targeted incentive, such as a waived install or bill credit", who: "Only where the incentive changes the decision; never for shoppers about to order anyway" },
-  ];
   return (
     <Card>
       <CardHeader title="Abandonment recovery" subtitle="Win back shoppers who leave at checkout, with the right nudge and an incentive only where it changes the decision" />
@@ -142,15 +136,6 @@ function Recovery({ rows }: { rows: FunnelSnapshot[] }) {
               <div className="label-caps">{k}</div>
               <div className="mt-0.5 text-[18px] font-semibold num">{v}</div>
               <div className="text-[10.5px] text-ink-muted">{sub}</div>
-            </div>
-          ))}
-        </div>
-        <div className="space-y-2">
-          <div className="label-caps">Suggested recovery sequence</div>
-          {playbook.map((p, i) => (
-            <div key={p.when} className="flex gap-2.5 rounded-lg border border-line px-3 py-2">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-navy text-[10.5px] font-semibold text-white">{i + 1}</span>
-              <div className="text-[11.5px] leading-snug"><div className="font-semibold">{p.when}</div><div>{p.what}</div><div className="text-ink-muted">For: {p.who}</div></div>
             </div>
           ))}
         </div>
@@ -228,7 +213,7 @@ function Funnel({ rows, all, range, className }: { rows: FunnelSnapshot[]; all: 
                 </div>
                 <div className="flex justify-center">
                   <div
-                    className={cn("flex h-7 items-center justify-center rounded text-[11.5px] font-semibold text-white num", s.key === "installs" ? "bg-teal" : "bg-navy")}
+                    className={cn("flex h-7 items-center justify-center rounded text-[11.5px] font-semibold text-white num", "bg-navy")}
                     style={{ width: `${w}%`, opacity: 1 - i * 0.07 }}
                     title={`${s.label}: ${fmtNum(s.v)}`}
                   >
@@ -290,7 +275,7 @@ function PlanDemand({ className }: { className?: string }) {
   };
   return (
     <Card className={cn("flex flex-col", className)}>
-      <CardHeader title="Plan interest vs planned promotions" subtitle="Which broadband plan shoppers look at first, against where the planned promotion budget is pointed" />
+      <CardHeader title="What shoppers browse vs where promo money goes" subtitle="Which broadband plan shoppers look at first, against where the planned promotion budget is pointed" />
       <CardContent className="flex flex-1 flex-col">
         <div className="min-h-[250px] flex-1">
           <ResponsiveContainer width="100%" height="100%">
@@ -329,7 +314,6 @@ const FIXES: Record<string, string> = {
   "Plan selector": "Lead with the plan featured in the local promotion (e.g. Internet 500 at the Year-1 price)",
   "Address check": "Suggest unit numbers and nearby serviceable addresses",
   "Checkout – payment": "Show AutoPay credit and payment options before the last step",
-  "Install date picker": "Lead with capacity-aware dates and offer self-install",
   "Checkout – details": "Pre-fill details from the address check",
   "Cart review": "Show the Year-1 price and what's included next to the total",
 };

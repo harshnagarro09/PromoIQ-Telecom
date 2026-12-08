@@ -7,6 +7,7 @@ import { ChartTooltip, COLORS } from "@/components/shared";
 import { COMPLETED, PLANS, marketById, mechanicById } from "@/data";
 import type { Campaign } from "@/data/types";
 import { campaignMatches } from "@/lib/filters";
+import { summarizeCampaigns } from "@/lib/kpis";
 import { fmtNum, fmtPct, fmtUSD, fmtUSDFull } from "@/lib/format";
 import { cn, sum } from "@/lib/utils";
 import { useApp } from "@/state/AppContext";
@@ -15,11 +16,12 @@ import { useApp } from "@/state/AppContext";
  * Plan performance, current vs previous period. Incremental connections (uplift) = campaign connects
  * minus the holdout baseline. Everything comes from the existing completed-campaign data.
  */
-interface Perf { campaigns: number; connects: number; uplift: number; spend: number; mobile: number }
+interface Perf { roi: number; campaigns: number; connects: number; uplift: number; spend: number; mobile: number }
 
 function perf(rows: Campaign[]): Perf {
   const done = rows.filter((c) => c.actual);
   return {
+    roi: done.length ? summarizeCampaigns(done).aggregateRoi : 0,
     campaigns: done.length,
     connects: sum(done.map((c) => c.actual!.connects)),
     uplift: sum(done.map((c) => Math.max(0, c.actual!.connects - c.actual!.baseline))),
@@ -62,9 +64,12 @@ export function BroadbandPlanIntelligence({ fy, className }: { fy: number; class
     cur: perf(scope.cur.filter((c) => c.plan_id === plan.id)),
     prev: perf(scope.prev.filter((c) => c.plan_id === plan.id)),
   }));
+  const rankOf = new Map(
+    [...data].filter((d) => d.cur.campaigns).sort((a, b) => b.cur.roi - a.cur.roi).map((d, i) => [d.plan.id, i + 1] as const),
+  );
   const val = (p: Perf) => (metric === "connects" ? p.connects : p.uplift);
   const show = (v: number) => fmtNum(v);
-  const chart = data.map((d) => ({ name: d.plan.name, speed: `${fmtNum(d.plan.speed_mbps)} Mbps`, price: `${fmtUSD(d.plan.year1_price)}/mo`, full: d.plan.name, cur: val(d.cur), prev: val(d.prev) }));
+  const chart = data.map((d) => ({ name: d.plan.name, speed: `${fmtNum(d.plan.speed_mbps)} Mbps`, price: `${fmtUSD(d.plan.year1_price)}/mo`, full: d.plan.name, cur: val(d.cur), prev: val(d.prev), roiCur: d.cur.campaigns ? fmtPct(d.cur.roi, 0) : "—", roiPrev: d.prev.campaigns ? fmtPct(d.prev.roi, 0) : "—", rank: rankOf.get(d.plan.id) }));
   const hasData = data.some((d) => d.cur.campaigns || d.prev.campaigns);
   const metricLabel = { connects: "New broadband connections", uplift: "Incremental connections (uplift)" }[metric];
   const PlanTick = ({ x, y, payload }: { x?: number; y?: number; payload?: { value: string; index: number } }) => {
@@ -110,6 +115,9 @@ export function BroadbandPlanIntelligence({ fy, className }: { fy: number; class
                           rows={[
                             { label: scope.curLabel, value: show(payload[0].payload.cur), color: COLORS.teal },
                             { label: scope.prevLabel, value: show(payload[0].payload.prev), color: "#9AA6B8" },
+                            { label: `Return on promo spend · ${scope.curLabel}`, value: payload[0].payload.roiCur },
+                            { label: `Return on promo spend · ${scope.prevLabel}`, value: payload[0].payload.roiPrev },
+                            { label: "ROI rank", value: payload[0].payload.rank ? `#${payload[0].payload.rank}` : "—" },
                           ]}
                         />
                       ) : null
@@ -123,11 +131,14 @@ export function BroadbandPlanIntelligence({ fy, className }: { fy: number; class
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:col-span-6">
-              {data.map((d) => (
+              {[...data].sort((a, b) => (rankOf.get(a.plan.id) ?? 99) - (rankOf.get(b.plan.id) ?? 99)).map((d) => (
                 <div key={d.plan.id} className="rounded-lg border border-line bg-page/40 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="text-[12.5px] font-semibold">{d.plan.name}</div>
+                      <div className="flex items-center gap-1.5 text-[12.5px] font-semibold">
+                        {rankOf.has(d.plan.id) && <span className="grid size-5 place-items-center rounded-full bg-navy text-[10.5px] font-bold text-white" title="Rank by return on promo spend">#{rankOf.get(d.plan.id)}</span>}
+                        {d.plan.name}
+                      </div>
                       <div className="text-[11px] text-ink-muted">{fmtNum(d.plan.speed_mbps)} Mbps</div>
                     </div>
                     <Change cur={val(d.cur)} prev={val(d.prev)} />
@@ -143,6 +154,7 @@ export function BroadbandPlanIntelligence({ fy, className }: { fy: number; class
                     {[
                       { k: "New connections", c: fmtNum(d.cur.connects), p: fmtNum(d.prev.connects) },
                       { k: "Incremental", c: fmtNum(d.cur.uplift), p: fmtNum(d.prev.uplift) },
+                      { k: "Return on promo spend", c: d.cur.campaigns ? fmtPct(d.cur.roi, 0) : "—", p: d.prev.campaigns ? fmtPct(d.prev.roi, 0) : "—" },
                       { k: "Incremental share", c: d.cur.connects ? fmtPct(d.cur.uplift / d.cur.connects, 0) : "—", p: d.prev.connects ? fmtPct(d.prev.uplift / d.prev.connects, 0) : "—" },
                     ].map((row) => (
                       <React.Fragment key={row.k}>

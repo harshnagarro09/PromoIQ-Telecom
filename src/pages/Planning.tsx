@@ -51,7 +51,7 @@ export default function Planning() {
     {
       market: "austin",
       title: "Austin",
-      text: "College move-in Aug 15 – Sep 5 with no new-mover offer scheduled.",
+      text: "College move-in Aug 15 – Sep 5 with no seasonal offer scheduled.",
       alertId: "A-2029",
     },
     {

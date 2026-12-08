@@ -4,7 +4,7 @@
  * and every global filter (market, segment, offer mechanic) applies to channel views too.
  *
  * With real data, replace this with multi-touch attribution from the lead/order systems:
- * spend by channel (media plan), leads by first qualified touch (CRM), orders and installs by
+ * spend by channel (media plan), leads by first qualified touch (CRM), orders by
  * attributed channel (order management / billing), net incremental connects by holdout cell.
  */
 import type { Campaign, ChannelId } from "@/data/types";

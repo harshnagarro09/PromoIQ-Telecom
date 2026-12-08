@@ -35,7 +35,6 @@ export function AcquisitionFunnel({ campaigns, className }: { campaigns: Campaig
   const steps = [
     { label: "Interested leads", hint: "Shoppers who asked for a quote or checked an address", v: leads, color: "#0B1A2E" },
     { label: "Orders placed", hint: "Leads that ordered broadband", v: orders, color: "#22355E" },
-    { label: "Installed connections", hint: "Orders that became a working connection", v: s.campaignConnects, color: "#3B5288" },
     { label: "Won by the promotion", hint: "Connections the offer caused (not the ones that would have come anyway)", v: s.incremental, color: "#1FA98A" },
   ];
   const top = Math.max(1, steps[0].v);
@@ -43,7 +42,7 @@ export function AcquisitionFunnel({ campaigns, className }: { campaigns: Campaig
   const weakest = drop.reduce((w, d) => (d.keep < w.keep ? d : w), drop[0]);
   return (
     <Card className={cn("flex flex-col", className)}>
-      <CardHeader title="From leads to new broadband connections" subtitle="How interested shoppers became installed connections, and how many the promotion caused" />
+      <CardHeader title="From leads to new broadband connections" subtitle="How interested shoppers became customers, and how many the promotion caused" />
       <CardContent className="flex flex-1 flex-col">
         <div className="flex flex-1 flex-col justify-evenly gap-3 pb-3">
           {steps.map((st, i) => (

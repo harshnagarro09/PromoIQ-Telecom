@@ -27,24 +27,22 @@ export const PLANS: Plan[] = [
 export const SEGMENTS: Segment[] = [
   { id: "switchers", name: "Competitor switchers", share_of_traffic: 0.24, price_sensitivity: "High", bundle_propensity: 0.28, response_multiplier: 1.15, top_tier_viewed: "internet-100", best_offer: "Internet 500 at the $40 Year-1 price + free Unlimited Mobile line", expected_lift_pp: 3.8 },
   { id: "speed", name: "Speed upgrade shoppers", share_of_traffic: 0.14, price_sensitivity: "Low", bundle_propensity: 0.22, response_multiplier: 0.95, top_tier_viewed: "internet-gig", best_offer: "Free upgrade to Internet 1 Gig with Advanced WiFi", expected_lift_pp: 2.1 },
-  { id: "movers", name: "New movers", share_of_traffic: 0.17, price_sensitivity: "Med", bundle_propensity: 0.35, response_multiplier: 1.2, top_tier_viewed: "internet-500", best_offer: "Mover offer: Internet 500 $40/mo + waived pro installation", expected_lift_pp: 4.6 },
+  { id: "movers", name: "New movers", share_of_traffic: 0.17, price_sensitivity: "Med", bundle_propensity: 0.35, response_multiplier: 1.2, top_tier_viewed: "internet-500", best_offer: "Seasonal offer: Internet 500 $50/mo + free line at move-in", expected_lift_pp: 4.6 },
   { id: "mobile-first", name: "Internet + Mobile shoppers", share_of_traffic: 0.15, price_sensitivity: "Med", bundle_propensity: 0.62, response_multiplier: 1.0, top_tier_viewed: "internet-500", best_offer: "Internet + Mobile bundle with 2-year Price Guarantee", expected_lift_pp: 3.1 },
   { id: "families", name: "Multi-device households", share_of_traffic: 0.18, price_sensitivity: "Med", bundle_propensity: 0.48, response_multiplier: 1.05, top_tier_viewed: "internet-gig", best_offer: "Internet 1 Gig with Advanced WiFi included", expected_lift_pp: 2.7 },
   { id: "wfh", name: "Work-from-home households", share_of_traffic: 0.12, price_sensitivity: "Low", bundle_propensity: 0.3, response_multiplier: 0.9, top_tier_viewed: "internet-gig", best_offer: "Invincible WiFi (5G backup + battery) included", expected_lift_pp: 1.9 },
 ];
 
 export const MECHANICS: OfferMechanic[] = [
-  { id: "intro-price", name: "Year-1 intro price", short: "Year-1 price", multiplier: 1.2, early_disconnect_rate: 0.08, cost_model: "(standard rate − Year-1 price) × 12 months", promo_months: 12 },
-  { id: "price-lock", name: "Price Guarantee", short: "Price Guarantee", multiplier: 1.15, early_disconnect_rate: 0.05, cost_model: "Locked rate below standard for 24 months", promo_months: 24 },
-  { id: "speed-upgrade", name: "Free speed upgrade", short: "Speed upgrade", multiplier: 1.0, early_disconnect_rate: 0.06, cost_model: "Higher tier at a lower-tier price for 12 months", promo_months: 12 },
-  { id: "gift-card", name: "Prepaid card", short: "Prepaid card", multiplier: 1.35, early_disconnect_rate: 0.12, cost_model: "One-off $100–$300 Visa prepaid card after install (stores and door-to-door)", promo_months: 12 },
-  { id: "waived-install", name: "Waived pro installation", short: "Waived install", multiplier: 0.85, early_disconnect_rate: 0.07, cost_model: "Professional installation fee waived", promo_months: 12 },
-  { id: "free-router", name: "WiFi upgrade", short: "WiFi upgrade", multiplier: 0.8, early_disconnect_rate: 0.06, cost_model: "Advanced WiFi ($10/mo) or Invincible WiFi included for 12 months", promo_months: 12 },
-  { id: "bundle-credit", name: "Internet + Mobile bundle", short: "Mobile bundle", multiplier: 1.1, early_disconnect_rate: 0.04, cost_model: "2 Unlimited lines $60/mo, 2-year Price Guarantee, Switch & save credit", promo_months: 24 },
-  { id: "free-mobile", name: "Free Unlimited Mobile line", short: "Free Mobile line", multiplier: 1.1, early_disconnect_rate: 0.05, cost_model: "1 Unlimited line free for 12 months with any Internet plan (about $360 value)", promo_months: 12 },
-  { id: "savings-guarantee", name: "$1,000 Savings Guarantee", short: "Savings Guarantee", multiplier: 1.05, early_disconnect_rate: 0.04, cost_model: "Switching 2+ lines from Verizon, AT&T or T-Mobile: $1,000 first-year savings or Spectrum covers the difference", promo_months: 12 },
-  { id: "referral", name: "Referral credit", short: "Referral", multiplier: 0.9, early_disconnect_rate: 0.045, cost_model: "Bill credit to referrer and new customer", promo_months: 12 },
-  { id: "new-mover", name: "Mover offer", short: "Mover offer", multiplier: 1.25, early_disconnect_rate: 0.07, cost_model: "Year-1 price + waived pro installation at move-in", promo_months: 12 },
+  { id: "promo-rate", name: "Promo rate", short: "Promo rate", multiplier: 1.2, early_disconnect_rate: 0.08, cost_model: "Standalone $30 / $40 / $60 / $80 (100 Mbps / 500 Mbps / 1 Gig / 2 Gig) for 12 months, then $50 / $85 / $105 / $125", promo_months: 12 },
+  { id: "free-mobile", name: "Free mobile line", short: "Free mobile line", multiplier: 1.1, early_disconnect_rate: 0.05, cost_model: "One Unlimited line at $0 with any internet plan (about $30–40/mo value), Auto Pay required, one per account, 12 months", promo_months: 12 },
+  { id: "bundle-guarantee", name: "Bundle price guarantee", short: "Bundle guarantee", multiplier: 1.15, early_disconnect_rate: 0.04, cost_model: "Price lock when bundling: internet + 2 mobile lines or + TV for 2 years, internet + mobile + TV for 3 years", promo_months: 24 },
+  { id: "free-internet", name: "Free Internet Forever", short: "Free Internet", multiplier: 0.85, early_disconnect_rate: 0.07, cost_model: "Internet 100 at $0 with 4 mobile lines and at least 2 numbers ported; lasts while the 4 lines stay active", promo_months: 12 },
+  { id: "savings-guarantee", name: "Savings Guarantee", short: "Savings Guarantee", multiplier: 1.05, early_disconnect_rate: 0.04, cost_model: "Switch 2+ mobile lines from Verizon, AT&T or T-Mobile: $1,000 first-year savings or Spectrum covers the gap", promo_months: 12 },
+  { id: "switcher-credit", name: "Switcher & buyout credits", short: "Switcher credits", multiplier: 1.35, early_disconnect_rate: 0.12, cost_model: "One-time: up to $2,500 device payoff ($500 per line) and up to $500 toward an early termination fee with internet + TV or voice", promo_months: 12 },
+  { id: "free-equipment", name: "Free equipment", short: "Free equipment", multiplier: 0.8, early_disconnect_rate: 0.06, cost_model: "Free modem on all plans; Advanced WiFi ($10/mo) free on Gig and in bundles, for the life of the plan", promo_months: 12 },
+  { id: "channel-offer", name: "Channel-specific offer", short: "Channel offer", multiplier: 0.9, early_disconnect_rate: 0.045, cost_model: "Online-only Gig at $50; Cox-area 500 Mbps for $50 + free line through 2026-12-31", promo_months: 12 },
+  { id: "seasonal", name: "Seasonal offer", short: "Seasonal", multiplier: 1.25, early_disconnect_rate: 0.07, cost_model: "Black Friday / Cyber Monday (500 Mbps $50, Gig $60, free line) and Cox-area market launches, running for weeks", promo_months: 12 },
 ];
 
 export const OBJECTIVES: Objective[] = [

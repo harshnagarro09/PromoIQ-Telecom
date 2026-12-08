@@ -24,18 +24,18 @@ for (const { c, h } of hs) console.log(`   IF ${c.name.padEnd(46)} health=${h.sc
 console.log(`Inflight avg health=${(hs.reduce((a, x) => a + x.h.score, 0) / hs.length).toFixed(1)} atRisk=${hs.filter((x) => x.h.status === "Critical").length} budgetAtRisk=${hs.filter((x) => x.h.status === "Critical").reduce((a, x) => a + x.h.remainingBudget, 0).toFixed(0)}`);
 for (const c of UPCOMING) {
   const o = simulate(toInput(c));
-  console.log(`   UP ${c.status.padEnd(15)} ${c.name.padEnd(44)} roi=${pct(o.roi)} net=${o.net.toFixed(0)} util=${pct(o.utilAfter)} arpu=${o.arpu.toFixed(0)} payback=${o.payback.toFixed(1)} breaches=${checkGuardrails(o, DEFAULT_GUARDRAILS).map((b) => b.key).join(",")}`);
+  console.log(`   UP ${c.status.padEnd(15)} ${c.name.padEnd(44)} roi=${pct(o.roi)} net=${o.net.toFixed(0)} arpu=${o.arpu.toFixed(0)} payback=${o.payback.toFixed(1)} breaches=${checkGuardrails(o, DEFAULT_GUARDRAILS).map((b) => b.key).join(",")}`);
 }
 console.log(`Upcoming budget=${UPCOMING.reduce((a, c) => a + c.budget, 0)} NA=${UPCOMING.filter((c) => c.status === "needs-attention").reduce((a, c) => a + c.budget, 0)}`);
 for (const a of SEED_ALERTS) {
   const co = a.counter_offer!;
   const o = simulate({ market: marketById(a.market_id), ...co, promo_months: Math.min(24, mechanicById(co.mechanic_id).promo_months), new_to_spectrum_only: true });
-  console.log(`   ALERT ${a.id} ${a.market_id.padEnd(9)} roi=${pct(o.roi)} util=${pct(o.utilAfter)} arpu=${o.arpu.toFixed(0)} breaches=${checkGuardrails(o, DEFAULT_GUARDRAILS).map((b) => b.key).join(",")}`);
+  console.log(`   ALERT ${a.id} ${a.market_id.padEnd(9)} roi=${pct(o.roi)} arpu=${o.arpu.toFixed(0)} breaches=${checkGuardrails(o, DEFAULT_GUARDRAILS).map((b) => b.key).join(",")}`);
 }
 const hero = UPCOMING.find((c) => c.id === "up-dfw-lock")!;
 for (const d of [0.35, 0.4, 0.45, 0.5, 0.53, 0.55, 0.6]) {
   const o = simulate({ ...toInput(hero), discount_depth: d });
-  console.log(`   DFW depth ${d}: roi=${pct(o.roi)} util=${pct(o.utilAfter)} arpu=${o.arpu.toFixed(1)} payback=${o.payback.toFixed(1)}`);
+  console.log(`   DFW depth ${d}: roi=${pct(o.roi)} arpu=${o.arpu.toFixed(1)} payback=${o.payback.toFixed(1)}`);
 }
 const alt = findAlternative({ ...toInput(hero), discount_depth: 0.58 }, DEFAULT_GUARDRAILS);
-console.log("Alternative from 58%:", alt && { d: alt.discount_depth, b: alt.budget, util: pct(alt.output.utilAfter), roi: pct(alt.output.roi) });
+console.log("Alternative from 58%:", alt && { d: alt.discount_depth, b: alt.budget, roi: pct(alt.output.roi) });

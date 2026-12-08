@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, CheckCircle2, ShieldAlert, Sparkles, Undo2, XCircle } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -44,7 +44,8 @@ const fromCampaign = (c: Campaign): Params => ({
 const toInput = (p: Params): SimInput => ({ ...p, market: marketById(p.market_id) });
 
 export default function Simulation() {
-  const { upcoming, draft, applyScenario, acceptCampaign, toast, filters } = useApp();
+  const { upcoming, draft, launchCampaign, toast, filters } = useApp();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const list = React.useMemo(() => [...(draft ? [draft] : []), ...upcoming], [draft, upcoming]);
   const selectedId = params.get("campaign") ?? HERO_CAMPAIGN_ID;
@@ -121,7 +122,7 @@ export default function Simulation() {
               )}
             />
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <Field label="Objective">
                   <NativeSelect value={p.objective} onChange={(v) => set("objective", v as ObjectiveId)} options={OBJECTIVES.map((o) => ({ value: o.id, label: o.name }))} />
                 </Field>
@@ -142,10 +143,9 @@ export default function Simulation() {
               </div>
               <details className="rounded-lg border border-line bg-page/40 px-3 py-2" open={breaches.length > 0}>
                 <summary className="cursor-pointer text-[12px] font-semibold">Guardrails <span className="font-normal text-ink-muted">· limits a scenario must stay within</span></summary>
-                <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-3">
                   <SliderField compact tone={breaches.some((b) => b.key === "minRoi") ? "red" : "teal"} label="Min return on promo spend" value={Math.round(g.minRoi * 100)} display={`${Math.round(g.minRoi * 100)}%`} min={0} max={60} step={1} minLabel="0%" maxLabel="60%" onChange={(v) => setG({ ...g, minRoi: v / 100 })} />
                   <SliderField compact tone={breaches.some((b) => b.key === "maxPayback") ? "red" : "teal"} label="Max payback period" value={g.maxPayback} display={`${g.maxPayback} months`} min={6} max={36} step={1} minLabel="6 mo" maxLabel="36 mo" onChange={(v) => setG({ ...g, maxPayback: v })} />
-                  <SliderField compact tone={breaches.some((b) => b.key === "maxUtil") ? "red" : "teal"} label="Max technician install load" value={Math.round(g.maxUtil * 100)} display={`${Math.round(g.maxUtil * 100)}%`} min={70} max={100} step={1} minLabel="70%" maxLabel="100%" onChange={(v) => setG({ ...g, maxUtil: v / 100 })} />
                   <SliderField compact tone={breaches.some((b) => b.key === "minArpu") ? "red" : "teal"} label="Min monthly bill (ARPU)" value={g.minArpu} display={`$${g.minArpu}`} min={30} max={70} step={1} minLabel="$30" maxLabel="$70" onChange={(v) => setG({ ...g, minArpu: v })} />
                 </div>
               </details>
@@ -180,7 +180,7 @@ export default function Simulation() {
                     </div>
                     <div className="mt-1 text-ink">
                       Monthly price discount <b>{Math.round(p.discount_depth * 100)}% → {Math.round(alt.discount_depth * 100)}%</b> · Budget <b>{fmtUSD(p.budget)} → {fmtUSD(alt.budget)}</b>
-                      <span className="text-ink-muted"> · ROI {fmtPct(alt.output.roi)} · technician install load {fmtPct(alt.output.utilAfter, 0)} · {fmtNum(alt.output.net)} incremental connections</span>
+                      <span className="text-ink-muted"> · ROI {fmtPct(alt.output.roi)} · {fmtNum(alt.output.net)} incremental connections</span>
                     </div>
                     <div className="mt-0.5 text-[11.5px] text-ink-muted">
                       Rationale: the smallest combined change to discount and budget that keeps every guardrail green.
@@ -204,7 +204,7 @@ export default function Simulation() {
               <CheckCircle2 className="size-5" />
               <span className="font-semibold">All guardrails pass.</span>
               <span>
-                ROI {fmtPct(simOut.roi)} ≥ {fmtPct(g.minRoi, 0)} · technician install load {fmtPct(simOut.utilAfter, 0)} ≤ {fmtPct(g.maxUtil, 0)} · ARPU ${simOut.arpu.toFixed(0)} ≥ ${g.minArpu} · payback {simOut.payback.toFixed(1)} ≤ {g.maxPayback} months
+                ROI {fmtPct(simOut.roi)} ≥ {fmtPct(g.minRoi, 0)} · ARPU ${simOut.arpu.toFixed(0)} ≥ ${g.minArpu} · payback {simOut.payback.toFixed(1)} ≤ {g.maxPayback} months
               </span>
             </div>
           )}
@@ -226,8 +226,9 @@ export default function Simulation() {
                     onClick={() => {
                       setP(aiParams);
                       setAlt(undefined);
-                      acceptCampaign(campaign.id);
-                      toast(`AI recommendation applied: ${campaign.name} is now Accepted.`, "teal");
+                      launchCampaign(campaign.id, aiParams);
+                      toast(`AI recommendation applied: ${campaign.name} is now live.`, "teal");
+                      navigate("/in-flight");
                     }}
                   >
                     Apply AI recommended
@@ -247,8 +248,9 @@ export default function Simulation() {
                     disabled={breaches.length > 0}
                     title={breaches.length ? "Fix the guardrail breaches first" : undefined}
                     onClick={() => {
-                      applyScenario(campaign.id, { ...p, promo_months: p.promo_months });
-                      toast(`Simulated scenario applied to ${campaign.name} and marked Accepted.`, "teal");
+                      launchCampaign(campaign.id, { ...p, promo_months: p.promo_months });
+                      toast(`Simulated scenario applied to ${campaign.name}. It is now live.`, "teal");
+                      navigate("/in-flight");
                     }}
                   >
                     Apply simulated
@@ -281,7 +283,7 @@ function PricePanel({ p, ai, out, aiOut, onChange }: { p: Params; ai: Params; ou
   const dConn = out.gross - aiOut.gross;
   return (
     <Card>
-      <CardHeader title="Plan price" subtitle={`${plan.name} (${plan.speed_mbps >= 1000 ? `${plan.speed_mbps / 1000} Gig` : `${plan.speed_mbps} Mbps`}): move the promo price and see the impact`} />
+      <CardHeader title="Promo price" subtitle={`${plan.name} (${plan.speed_mbps >= 1000 ? `${plan.speed_mbps / 1000} Gig` : `${plan.speed_mbps} Mbps`}): move the promo price and see the impact`} />
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
@@ -369,7 +371,6 @@ function ScenarioCard({
     { label: "24-mo revenue", value: fmtUSD(out.revenue24m), key: "revenue24m", better: "up" },
     { label: "Return on spend", value: fmtPct(out.roi), key: "roi", better: "up" },
     { label: "Payback", value: `${out.payback.toFixed(1)} months`, key: "payback", better: "down" },
-    { label: "Install load", value: fmtPct(out.utilAfter, 0), key: "utilAfter", better: "down", danger: out.utilAfter > 0.9 },
   ];
   return (
     <div className={cn("flex flex-col rounded-lg border p-4", kind === "ai" ? "border-teal/40 bg-teal-50/50" : breached ? "border-danger/40" : "border-line")}>

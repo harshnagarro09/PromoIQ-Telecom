@@ -20,7 +20,7 @@ export const SUGGESTED_QUESTIONS = [
   "Best mechanic for winning switchers in new markets?",
   "Lift Internet + Mobile attach 10% – best config?",
   "Which campaigns are cannibalising each other?",
-  "Prepaid card vs Price Guarantee – which adds connections more efficiently?",
+  "Switcher credits vs Bundle price guarantee – which adds connections more efficiently?",
 ];
 
 const fy26 = () => summarizeCampaigns(COMPLETED.filter((c) => c.fy === 2026));
@@ -51,7 +51,7 @@ function bestOffer(alerts: Alert[]): AdvisorAnswer {
     "",
     "Why:",
     `- **Urgency:** ${top.a.severity.toUpperCase()} alert #${top.a.id}: ${top.a.title}. Impact: ${top.a.impact_label}.`,
-    `- **Predicted result:** ${fmtNum(top.out.net)} net incremental connects, ${fmtPct(top.out.roi)} promo ROI, ${top.out.payback.toFixed(1)}-month payback, and install capacity of ${fmtPct(top.out.utilAfter, 0)}, inside the 90% guardrail.`,
+    `- **Predicted result:** ${fmtNum(top.out.net)} net incremental connects, ${fmtPct(top.out.roi)} promo ROI, ${top.out.payback.toFixed(1)}-month payback, all inside the guardrails.`,
     past
       ? `- **Past results:** the FY2026 ${past.campaign.name} returned ${fmtPct(past.roi)} ROI with ${fmtPct(past.incrementality, 0)} incrementality, so the market responds to offers.`
       : `- **Market headroom:** penetration is ${fmtPct(m.internet_customers / m.passings)} with ${fmtPct(m.fiber_overlap_pct, 0)} fiber overlap.`,
@@ -96,8 +96,8 @@ function coxSwitchers(): AdvisorAnswer {
   const phx = INFLIGHT.find((c) => c.market_id === "phoenix");
   const ph = phx ? inflightHealth(phx) : null;
   const lv = marketById("lasvegas");
-  const lock = simulate({ market: lv, mechanic_id: "price-lock", plan_id: "internet-500", segment_id: "switchers", objective: "max-connects", discount_depth: 0.35, promo_months: 24, weeks: 8, budget: 310000, new_to_spectrum_only: true });
-  const intro = simulate({ market: lv, mechanic_id: "intro-price", plan_id: "internet-500", segment_id: "switchers", objective: "max-connects", discount_depth: 0.53, promo_months: 12, weeks: 8, budget: 310000, new_to_spectrum_only: true });
+  const lock = simulate({ market: lv, mechanic_id: "bundle-guarantee", plan_id: "internet-500", segment_id: "switchers", objective: "max-connects", discount_depth: 0.35, promo_months: 24, weeks: 8, budget: 310000, new_to_spectrum_only: true });
+  const intro = simulate({ market: lv, mechanic_id: "promo-rate", plan_id: "internet-500", segment_id: "switchers", objective: "max-connects", discount_depth: 0.53, promo_months: 12, weeks: 8, budget: 310000, new_to_spectrum_only: true });
   return {
     text: [
       "**Recommendation: use the 2-year Price Guarantee for switchers in new markets, limited to new-to-Spectrum households.**",
@@ -116,16 +116,16 @@ function coxSwitchers(): AdvisorAnswer {
 function attach(): AdvisorAnswer {
   const s = fy26();
   const target = s.attach * 1.1;
-  const bundles = s.metrics.filter((m) => m.campaign.mechanic_id === "bundle-credit");
+  const bundles = s.metrics.filter((m) => m.campaign.mechanic_id === "free-mobile");
   const bundleAttach = bundles.reduce((a, m) => a + m.campaign.actual!.mobile_attach_connects, 0) / bundles.reduce((a, m) => a + m.campaignConnects, 0);
   const extra = Math.round(s.campaignConnects * (target - s.attach));
-  const sd = simulate({ market: marketById("sandiego"), mechanic_id: "bundle-credit", plan_id: "internet-500", segment_id: "mobile-first", objective: "max-connects", discount_depth: 0.53, promo_months: 24, weeks: 8, budget: 260000, new_to_spectrum_only: true });
+  const sd = simulate({ market: marketById("sandiego"), mechanic_id: "free-mobile", plan_id: "internet-500", segment_id: "mobile-first", objective: "max-connects", discount_depth: 0.53, promo_months: 24, weeks: 8, budget: 260000, new_to_spectrum_only: true });
   return {
     text: [
-      `**Recommendation: run the Internet + Mobile bundle (2 Unlimited lines $60/mo, 2-year Price Guarantee) on Internet 500, aimed at mobile-first households, in Los Angeles and San Diego: 8 weeks at about $260K each.**`,
+      `**Recommendation: run the free mobile line offer (1 Unlimited line free for 12 months, Auto Pay required) on Internet 500, aimed at mobile-first households, in Los Angeles and San Diego: 8 weeks at about $260K each.**`,
       "",
       `- **Goal:** a 10% lift takes attach from ${fmtPct(s.attach)} to ${fmtPct(target)}. At FY2026 volumes that is about ${fmtNum(extra)} more connects taking a Mobile line.`,
-      `- **Proof:** bundle-credit campaigns attached Mobile on ${fmtPct(bundleAttach)} of connects, against ${fmtPct(s.attach)} across the portfolio, with the lowest early-disconnect rate (4%).`,
+      `- **Proof:** Free mobile line campaigns attached Mobile on ${fmtPct(bundleAttach)} of connects, against ${fmtPct(s.attach)} across the portfolio, with the lowest early-disconnect rate (4%).`,
       `- **Predicted (San Diego):** ${fmtNum(sd.net)} net incremental connects, ${fmtPct(sd.roi)} ROI and $${sd.arpu.toFixed(0)} ARPU at connect. All guardrails pass.`,
       "",
       "**Alternative:** add the Mobile bundle as a second offer on the DFW Price Guarantee for families. Attach rises with less new media spend, but expect around a 3 pp lower conversion lift.",
@@ -154,7 +154,7 @@ function cannibalisation(upcoming: Campaign[]): AdvisorAnswer {
       "",
       ...pairs,
       "",
-      pairs.length ? "**Recommendation:** keep the higher-incrementality offer in shared clusters and move the other to non-overlapping clusters or a later week. Simulation shows the effect on capacity before you commit." : "",
+      pairs.length ? "**Recommendation:** keep the higher-incrementality offer in shared clusters and move the other to non-overlapping clusters or a later week. Simulation shows the effect before you commit." : "",
       pairs.length ? "**Alternative:** run both, but exclude households already exposed to the first offer (a holdout-aware audience) to keep incrementality measurable." : "",
     ].filter((x) => x !== "").join("\n"),
     confidence: 0.83,
@@ -163,18 +163,18 @@ function cannibalisation(upcoming: Campaign[]): AdvisorAnswer {
 
 function giftVsLock(): AdvisorAnswer {
   const mech = mechanicPerformance(fy26());
-  const gift = mech.find((m) => m.mechanic.id === "gift-card");
-  const lock = mech.find((m) => m.mechanic.id === "price-lock");
-  const char = INFLIGHT.find((c) => c.mechanic_id === "gift-card");
+  const gift = mech.find((m) => m.mechanic.id === "switcher-credit");
+  const lock = mech.find((m) => m.mechanic.id === "bundle-guarantee");
+  const char = INFLIGHT.find((c) => c.mechanic_id === "switcher-credit");
   return {
     text: [
-      "**The Price Guarantee adds broadband connections more efficiently than prepaid cards. Prefer it for new-customer acquisition.**",
+      "**The Price Guarantee adds broadband connections more efficiently than switcher credits. Prefer it for new-customer acquisition.**",
       "",
-      gift && lock ? `- **FY2026 results:** Price Guarantee returned ${fmtPct(lock.roi)} ROI on ${fmtNum(lock.net)} new connections, against ${fmtPct(gift.roi)} on ${fmtNum(gift.net)} for prepaid cards.` : "",
-      "- **Why:** a prepaid card pays out at install and attracts many households that would have connected anyway; a Price Guarantee gives a standing reason to choose Spectrum over fiber and 5G rivals.",
+      gift && lock ? `- **FY2026 results:** Price Guarantee returned ${fmtPct(lock.roi)} ROI on ${fmtNum(lock.net)} new connections, against ${fmtPct(gift.roi)} on ${fmtNum(gift.net)} for switcher credits.` : "",
+      "- **Why:** a switcher credit pays out at sign-up and attracts many households that would have connected anyway; a Price Guarantee gives a standing reason to choose Spectrum over fiber and 5G rivals.",
       char ? `- **Live evidence:** ${char.name} is leaking 41% of connects to households that would have bought at full price (critical alert #A-2038).` : "",
       "",
-      "**Alternative:** if a prepaid card is needed in Spectrum stores or door-to-door, cut it to $100, pay it after day 90, and limit it to new-to-Spectrum households.",
+      "**Alternative:** if a switcher credit is needed in Spectrum stores or door-to-door, cut it to $100, pay it after day 90, and limit it to new-to-Spectrum households.",
     ].filter(Boolean).join("\n"),
     confidence: 0.9,
   };

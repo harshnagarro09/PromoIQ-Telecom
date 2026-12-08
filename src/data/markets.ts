@@ -9,24 +9,24 @@ interface MarketSeed {
   id: string; name: string; short: string; state: string;
   region: Market["region"]; footprint: Market["footprint"]; type: MarketType;
   passingsM: number; pen: number; fiber: number; has5g: boolean; demand: number; conv: number;
-  util: number; zips: number; zipPrefix: string; areas: string[];
+  zips: number; zipPrefix: string; areas: string[];
 }
 
 const SEEDS: MarketSeed[] = [
-  { id: "la", name: "Los Angeles", short: "LA", state: "CA", region: "West", footprint: "Legacy", type: "strong-competitor", passingsM: 1.6, pen: 0.46, fiber: 0.62, has5g: true, demand: 62, conv: 0.206, util: 0.66, zips: 6, zipPrefix: "900", areas: ["Downtown core", "Westside", "San Fernando Valley", "South Bay", "Eastside", "Harbor corridor"] },
-  { id: "dfw", name: "Dallas–Fort Worth", short: "DFW", state: "TX", region: "Central", footprint: "Legacy", type: "high-demand", passingsM: 1.3, pen: 0.36, fiber: 0.44, has5g: true, demand: 84, conv: 0.219, util: 0.65, zips: 6, zipPrefix: "750", areas: ["Uptown Dallas", "Plano / Frisco", "Arlington", "Fort Worth west", "Irving / Las Colinas", "Garland / Mesquite"] },
-  { id: "nyc", name: "New York City", short: "NYC", state: "NY", region: "Northeast", footprint: "Legacy", type: "strong-competitor", passingsM: 1.4, pen: 0.48, fiber: 0.66, has5g: true, demand: 58, conv: 0.198, util: 0.69, zips: 6, zipPrefix: "100", areas: ["Manhattan north", "Manhattan south", "Brooklyn west", "Queens central", "Staten Island", "Bronx south"] },
-  { id: "tampa", name: "Tampa", short: "Tampa", state: "FL", region: "Southeast", footprint: "Legacy", type: "strong-competitor", passingsM: 0.7, pen: 0.45, fiber: 0.58, has5g: true, demand: 64, conv: 0.207, util: 0.64, zips: 6, zipPrefix: "336", areas: ["Downtown / Channelside", "Westshore", "Brandon", "New Tampa", "St. Petersburg", "Clearwater"] },
-  { id: "charlotte", name: "Charlotte", short: "Charlotte", state: "NC", region: "Southeast", footprint: "Legacy", type: "low-competition", passingsM: 0.6, pen: 0.44, fiber: 0.3, has5g: true, demand: 55, conv: 0.226, util: 0.61, zips: 5, zipPrefix: "282", areas: ["Uptown", "South End", "University City", "Ballantyne", "Matthews"] },
-  { id: "columbus", name: "Columbus", short: "Columbus", state: "OH", region: "Central", footprint: "Legacy", type: "high-demand", passingsM: 0.5, pen: 0.35, fiber: 0.38, has5g: true, demand: 80, conv: 0.232, util: 0.63, zips: 5, zipPrefix: "432", areas: ["University district", "Short North", "Dublin", "Westerville", "Grove City"] },
-  { id: "austin", name: "Austin", short: "Austin", state: "TX", region: "Central", footprint: "Legacy", type: "high-demand", passingsM: 0.6, pen: 0.34, fiber: 0.52, has5g: true, demand: 88, conv: 0.229, util: 0.67, zips: 5, zipPrefix: "787", areas: ["University / West Campus", "East Austin", "Round Rock", "South Lamar", "Cedar Park"] },
-  { id: "milwaukee", name: "Milwaukee", short: "Milwaukee", state: "WI", region: "Central", footprint: "Legacy", type: "low-competition", passingsM: 0.4, pen: 0.45, fiber: 0.24, has5g: false, demand: 50, conv: 0.218, util: 0.58, zips: 4, zipPrefix: "532", areas: ["Downtown / Third Ward", "Wauwatosa", "Bay View", "Brookfield"] },
-  { id: "stlouis", name: "St. Louis", short: "St. Louis", state: "MO", region: "Central", footprint: "Legacy", type: "low-competition", passingsM: 0.5, pen: 0.43, fiber: 0.22, has5g: true, demand: 52, conv: 0.214, util: 0.6, zips: 5, zipPrefix: "631", areas: ["Central West End", "South City", "Clayton", "St. Charles", "Florissant"] },
-  { id: "phoenix", name: "Phoenix", short: "Phoenix", state: "AZ", region: "West", footprint: "Cox", type: "high-demand", passingsM: 0.8, pen: 0.33, fiber: 0.48, has5g: true, demand: 82, conv: 0.201, util: 0.65, zips: 6, zipPrefix: "850", areas: ["Central Phoenix", "Scottsdale", "Tempe", "Mesa", "Glendale", "Chandler"] },
-  { id: "lasvegas", name: "Las Vegas", short: "Las Vegas", state: "NV", region: "West", footprint: "Cox", type: "strong-competitor", passingsM: 0.5, pen: 0.4, fiber: 0.56, has5g: true, demand: 63, conv: 0.196, util: 0.58, zips: 5, zipPrefix: "891", areas: ["The Strip corridor", "Henderson", "Summerlin", "North Las Vegas", "Spring Valley"] },
-  { id: "sandiego", name: "San Diego", short: "San Diego", state: "CA", region: "West", footprint: "Cox", type: "strong-competitor", passingsM: 0.4, pen: 0.42, fiber: 0.54, has5g: true, demand: 60, conv: 0.203, util: 0.55, zips: 4, zipPrefix: "921", areas: ["Downtown / Gaslamp", "North County coastal", "Chula Vista", "Mission Valley"] },
-  { id: "omaha", name: "Omaha", short: "Omaha", state: "NE", region: "Central", footprint: "Cox", type: "low-competition", passingsM: 0.3, pen: 0.41, fiber: 0.18, has5g: false, demand: 48, conv: 0.221, util: 0.56, zips: 4, zipPrefix: "681", areas: ["Midtown", "West Omaha", "Bellevue", "Papillion"] },
-  { id: "okc", name: "Oklahoma City", short: "OKC", state: "OK", region: "Central", footprint: "Cox", type: "low-potential", passingsM: 0.2, pen: 0.38, fiber: 0.12, has5g: false, demand: 30, conv: 0.192, util: 0.52, zips: 4, zipPrefix: "731", areas: ["Downtown / Bricktown", "Edmond", "Norman", "Moore"] },
+  { id: "la", name: "Los Angeles", short: "LA", state: "CA", region: "West", footprint: "Legacy", type: "strong-competitor", passingsM: 1.6, pen: 0.46, fiber: 0.62, has5g: true, demand: 62, conv: 0.206, zips: 6, zipPrefix: "900", areas: ["Downtown core", "Westside", "San Fernando Valley", "South Bay", "Eastside", "Harbor corridor"] },
+  { id: "dfw", name: "Dallas–Fort Worth", short: "DFW", state: "TX", region: "Central", footprint: "Legacy", type: "high-demand", passingsM: 1.3, pen: 0.36, fiber: 0.44, has5g: true, demand: 84, conv: 0.219, zips: 6, zipPrefix: "750", areas: ["Uptown Dallas", "Plano / Frisco", "Arlington", "Fort Worth west", "Irving / Las Colinas", "Garland / Mesquite"] },
+  { id: "nyc", name: "New York City", short: "NYC", state: "NY", region: "Northeast", footprint: "Legacy", type: "strong-competitor", passingsM: 1.4, pen: 0.48, fiber: 0.66, has5g: true, demand: 58, conv: 0.198, zips: 6, zipPrefix: "100", areas: ["Manhattan north", "Manhattan south", "Brooklyn west", "Queens central", "Staten Island", "Bronx south"] },
+  { id: "tampa", name: "Tampa", short: "Tampa", state: "FL", region: "Southeast", footprint: "Legacy", type: "strong-competitor", passingsM: 0.7, pen: 0.45, fiber: 0.58, has5g: true, demand: 64, conv: 0.207, zips: 6, zipPrefix: "336", areas: ["Downtown / Channelside", "Westshore", "Brandon", "New Tampa", "St. Petersburg", "Clearwater"] },
+  { id: "charlotte", name: "Charlotte", short: "Charlotte", state: "NC", region: "Southeast", footprint: "Legacy", type: "low-competition", passingsM: 0.6, pen: 0.44, fiber: 0.3, has5g: true, demand: 55, conv: 0.226, zips: 5, zipPrefix: "282", areas: ["Uptown", "South End", "University City", "Ballantyne", "Matthews"] },
+  { id: "columbus", name: "Columbus", short: "Columbus", state: "OH", region: "Central", footprint: "Legacy", type: "high-demand", passingsM: 0.5, pen: 0.35, fiber: 0.38, has5g: true, demand: 80, conv: 0.232, zips: 5, zipPrefix: "432", areas: ["University district", "Short North", "Dublin", "Westerville", "Grove City"] },
+  { id: "austin", name: "Austin", short: "Austin", state: "TX", region: "Central", footprint: "Legacy", type: "high-demand", passingsM: 0.6, pen: 0.34, fiber: 0.52, has5g: true, demand: 88, conv: 0.229, zips: 5, zipPrefix: "787", areas: ["University / West Campus", "East Austin", "Round Rock", "South Lamar", "Cedar Park"] },
+  { id: "milwaukee", name: "Milwaukee", short: "Milwaukee", state: "WI", region: "Central", footprint: "Legacy", type: "low-competition", passingsM: 0.4, pen: 0.45, fiber: 0.24, has5g: false, demand: 50, conv: 0.218, zips: 4, zipPrefix: "532", areas: ["Downtown / Third Ward", "Wauwatosa", "Bay View", "Brookfield"] },
+  { id: "stlouis", name: "St. Louis", short: "St. Louis", state: "MO", region: "Central", footprint: "Legacy", type: "low-competition", passingsM: 0.5, pen: 0.43, fiber: 0.22, has5g: true, demand: 52, conv: 0.214, zips: 5, zipPrefix: "631", areas: ["Central West End", "South City", "Clayton", "St. Charles", "Florissant"] },
+  { id: "phoenix", name: "Phoenix", short: "Phoenix", state: "AZ", region: "West", footprint: "Cox", type: "high-demand", passingsM: 0.8, pen: 0.33, fiber: 0.48, has5g: true, demand: 82, conv: 0.201, zips: 6, zipPrefix: "850", areas: ["Central Phoenix", "Scottsdale", "Tempe", "Mesa", "Glendale", "Chandler"] },
+  { id: "lasvegas", name: "Las Vegas", short: "Las Vegas", state: "NV", region: "West", footprint: "Cox", type: "strong-competitor", passingsM: 0.5, pen: 0.4, fiber: 0.56, has5g: true, demand: 63, conv: 0.196, zips: 5, zipPrefix: "891", areas: ["The Strip corridor", "Henderson", "Summerlin", "North Las Vegas", "Spring Valley"] },
+  { id: "sandiego", name: "San Diego", short: "San Diego", state: "CA", region: "West", footprint: "Cox", type: "strong-competitor", passingsM: 0.4, pen: 0.42, fiber: 0.54, has5g: true, demand: 60, conv: 0.203, zips: 4, zipPrefix: "921", areas: ["Downtown / Gaslamp", "North County coastal", "Chula Vista", "Mission Valley"] },
+  { id: "omaha", name: "Omaha", short: "Omaha", state: "NE", region: "Central", footprint: "Cox", type: "low-competition", passingsM: 0.3, pen: 0.41, fiber: 0.18, has5g: false, demand: 48, conv: 0.221, zips: 4, zipPrefix: "681", areas: ["Midtown", "West Omaha", "Bellevue", "Papillion"] },
+  { id: "okc", name: "Oklahoma City", short: "OKC", state: "OK", region: "Central", footprint: "Cox", type: "low-potential", passingsM: 0.2, pen: 0.38, fiber: 0.12, has5g: false, demand: 30, conv: 0.192, zips: 4, zipPrefix: "731", areas: ["Downtown / Bricktown", "Edmond", "Norman", "Moore"] },
 ];
 
 const TYPE_LIFT: Record<MarketType, number> = {
@@ -77,8 +77,6 @@ function buildMarkets(): Market[] {
       new_movers_90d: movers[i],
       baseline_connects_per_week: isHero ? 110 : Math.round(110 * size * rng.jitter(1, 0.08)),
       base_lift: TYPE_LIFT[s.type] * (0.55 + 0.45 * Math.sqrt(size)) * rng.jitter(1, 0.05),
-      install_slots_per_week: isHero ? 1000 : Math.round(1300 * size * rng.jitter(1, 0.08)),
-      install_util: s.util,
       conversion: s.conv,
       demand_index: s.demand,
       competitor_ids: COMPETITORS.filter((c) => c.markets.includes(s.id)).map((c) => c.id),
@@ -180,21 +178,3 @@ export const MARKET_TYPE_LABEL: Record<MarketType, string> = {
   "low-potential": "Low serviceability or potential",
 };
 
-export const INSTALL_WINDOWS = ["8-10am", "10-12", "12-2pm", "2-4", "4-6", "6-8pm"];
-export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-/** Share of technician slots booked by day x install window for a market (next week). */
-export function installHeatmap(marketId: string): number[][] {
-  const m = marketById(marketId);
-  const rng = new Rng(`heatmap-${marketId}`);
-  const windowShape = [1.18, 1.12, 0.92, 0.88, 1.02, 1.08];
-  return WEEKDAYS.map((_, d) => {
-    const dayShape = d >= 5 ? (d === 5 ? 1.08 : 0.82) : 1.0 + (d === 0 ? 0.04 : 0);
-    return windowShape.map((w, k) => {
-      let u = m.install_util * 1.12 * w * dayShape * rng.range(0.94, 1.06);
-      // Dallas–Fort Worth weekday morning crunch (drives the capacity warning alert).
-      if (marketId === "dfw" && d < 5 && k < 2) u = rng.range(0.94, 0.98);
-      return Math.min(0.99, Math.max(0.32, u));
-    });
-  });
-}

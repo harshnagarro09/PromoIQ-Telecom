@@ -19,7 +19,6 @@ import { useApp } from "@/state/AppContext";
 import { LEVEL_LABEL, analyticsOmitting, breakdown, useAnalytics, type Level } from "@/state/selectors";
 
 const roiClass = (roi: number) => (roi >= 0.5 ? "text-teal-700" : roi >= 0.15 ? "text-amber-600" : "text-danger");
-const wasted = (x: PortfolioSummary) => sum(x.metrics.map((m) => m.investment * m.leakage));
 
 type WfLevel = "market" | "campaign" | "segment" | "mechanic";
 export interface WfState { level: WfLevel; item: string; promo: string }
@@ -40,7 +39,6 @@ export default function PostEventAnalytics() {
   const a = useAnalytics();
   const { summary: s, prev: p, campaigns } = a;
   const [modalOpen, setModalOpen] = React.useState(false);
-  const [moreKpis, setMoreKpis] = React.useState(false);
   const [wf, setWf] = React.useState<WfState>(WF_DEFAULT);
   React.useEffect(() => setWf(wfFromFilters(filters, campaigns)), [a]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -66,18 +64,6 @@ export default function PostEventAnalytics() {
           <KpiCard label="Cost per new customer" kpi="Cost per new customer" value={fmtUSDFull(s.cpic)} delta={delta(s.cpic, p.cpic, { mode: "rel", better: "down" })} sub="promo spend ÷ new customers · lower is better" />
           <KpiCard label="Value per customer (2 years)" kpi="Value per customer (2 years)" infoAlign="right" value={fmtUSDFull(s.value24m)} delta={delta(s.value24m, p.value24m, { mode: "rel" })} sub="expected revenue over 24 months" />
         </KpiRow>
-        {moreKpis && (
-        <KpiRow>
-          <KpiCard size="sm" label="Leads that ordered" kpi="Leads that ordered" value={fmtPct(s.conversion)} delta={delta(s.conversion, p.conversion, { mode: "pp" })} sub="target 30%" />
-          <KpiCard size="sm" label="Also took Mobile" kpi="Also took Mobile" value={fmtPct(s.attach, 0)} delta={delta(s.attach, p.attach, { mode: "pp" })} sub="new customers with a Mobile line" />
-          <KpiCard size="sm" label="Wasted discount spend" kpi="Wasted discount spend" value={fmtUSD(wasted(s))} delta={delta(wasted(s), wasted(p), { mode: "rel", better: "down", digits: 0 })} sub="on households that would have connected anyway" />
-          <KpiCard size="sm" label="Share caused by promotion" kpi="Incrementality" infoAlign="right" value={fmtPct(s.incrementality, 0)} delta={delta(s.incrementality, p.incrementality, { mode: "pp" })} sub="of promo connections that would not have happened otherwise" />
-        </KpiRow>
-        )}
-        <button type="button" onClick={() => setMoreKpis((v) => !v)} aria-expanded={moreKpis} className="flex items-center gap-1 text-[11.5px] font-semibold text-info hover:underline">
-          {moreKpis ? "Hide other KPIs" : "Show other KPIs (4)"}
-          <ChevronDown className={cn("size-3.5 transition-transform", moreKpis && "rotate-180")} />
-        </button>
       </section>
 
       <BroadbandPlanIntelligence fy={fy} />
@@ -158,9 +144,19 @@ function ReturnSource({ campaigns, wf, setWf, className }: { campaigns: Campaign
             label="Promotion"
             value={wf.promo}
             disabled={wf.level === "campaign"}
-            onChange={(v) => setWf({ ...wf, promo: v })}
+            onChange={(v) => {
+              // Picking a promotion directly also moves the level's item (e.g. Market) to that promotion's own.
+              const c = campaigns.find((x) => x.id === v);
+              setWf({ ...wf, item: c ? keyOf(c, wf.level) : wf.item, promo: v });
+            }}
             options={[{ value: "all", label: wf.level === "campaign" ? "—" : `All promotions (${inItem.length})` }, ...(wf.level === "campaign" ? [] : inItem.map((c) => ({ value: c.id, label: c.name })))]}
           />
+        </div>
+
+        <div className="rounded-md border border-line bg-white px-3 py-2">
+          <div className="label-caps">{wf.promo !== "all" ? "Selected promotion" : "Showing"}</div>
+          <div className="text-[13.5px] font-semibold">{label}</div>
+          {wf.promo !== "all" && shown[0] && <div className="text-[11px] text-ink-muted">{labelOf("market", shown[0].market_id, campaigns)} · {labelOf("mechanic", shown[0].mechanic_id, campaigns)}</div>}
         </div>
 
         <div className="flex items-center justify-between">
@@ -203,7 +199,7 @@ function ReturnSource({ campaigns, wf, setWf, className }: { campaigns: Campaign
 
         <div className="space-y-1.5 rounded-lg bg-page/70 px-3.5 py-2.5 text-[11.5px] leading-snug text-ink-muted">
           <div className={cn(unit === "connects" && "text-ink")}>
-            <b>Connects</b>: the number of new broadband customers who got connected (installed and working) during the promotion.
+            <b>Connects</b>: the number of new broadband customers who bought a broadband plan during the promotion.
           </div>
           <div className={cn(unit === "value" && "text-ink")}>
             <b>Value $</b>: the same connects expressed in money, using the revenue we expect each new customer to bring in over 24 months.

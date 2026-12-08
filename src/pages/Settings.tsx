@@ -1,7 +1,7 @@
 import { PageShell } from "@/components/layout/PageShell";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { KPI_DICTIONARY, MARGIN_PCT, ORDER_TO_INSTALL } from "@/lib/kpis";
+import { KPI_DICTIONARY, MARGIN_PCT } from "@/lib/kpis";
 import { DEFAULT_GUARDRAILS } from "@/lib/simulation";
 import { getAdvisorProvider } from "@/ai/advisor";
 import { fmtPct } from "@/lib/format";
@@ -22,7 +22,6 @@ export default function SettingsPage() {
           <CardHeader title="Model assumptions" />
           <CardContent className="space-y-1.5 text-[12px]">
             <Row k="Contribution margin" v={fmtPct(MARGIN_PCT, 0)} />
-            <Row k="Order-to-install rate" v={fmtPct(ORDER_TO_INSTALL, 0)} />
             <Row k="Value horizon" v="24 months" />
             <Row k="Lead-to-order target" v="30%" />
             <Row k="Demo date" v="Sep 15, 2026" />
@@ -32,7 +31,6 @@ export default function SettingsPage() {
           <CardHeader title="Guardrail defaults" />
           <CardContent className="space-y-1.5 text-[12px]">
             <Row k="Min ROI" v={fmtPct(DEFAULT_GUARDRAILS.minRoi, 0)} />
-            <Row k="Max install capacity" v={fmtPct(DEFAULT_GUARDRAILS.maxUtil, 0)} />
             <Row k="Min ARPU at connect" v={`$${DEFAULT_GUARDRAILS.minArpu}`} />
             <Row k="Max payback" v={`${DEFAULT_GUARDRAILS.maxPayback} months`} />
             <Row k="AI Advisor" v={provider.name === "anthropic" ? "Claude Opus 5.5 (live)" : "Offline canned answers"} />

@@ -165,7 +165,7 @@ export default function AIAdvisor() {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about offers, markets, competitors, capacity or budget…"
+            placeholder="Ask about offers, markets, competitors or budget…"
             className={cn("h-10 flex-1 rounded-lg border border-line bg-white px-3.5 text-[12.5px] focus:outline-none focus:ring-2 focus:ring-teal/40")}
             aria-label="Ask the AI Advisor"
           />

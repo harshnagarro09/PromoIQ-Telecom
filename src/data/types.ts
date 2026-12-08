@@ -19,8 +19,6 @@ export interface Market {
   new_movers_90d: number;
   baseline_connects_per_week: number;
   base_lift: number;
-  install_slots_per_week: number;
-  install_util: number;
   /** Market-level lead-to-order conversion tendency (fraction). */
   conversion: number;
   /** Search / digital demand index, 0-100. */
@@ -136,19 +134,15 @@ export interface CampaignActual {
   connects_500plus: number;
 }
 
-export type InflightFlag = "Underperform" | "Competitor" | "Install backlog" | "Subsidy leakage";
+export type InflightFlag = "Underperform" | "Competitor" | "Subsidy leakage";
 
 export interface InflightState {
   day: number;
   total_days: number;
   orders_to_date: number;
-  planned_orders_to_date: number;
-  connects_to_date: number;
-  predicted_connects_to_date: number;
+  planned_orders_to_date: number;
   spend_to_date: number;
   planned_spend_to_date: number;
-  install_backlog_days: number;
-  install_util: number;
   competitor_pressure: number;
   flags: InflightFlag[];
   daily: { day: number; orders: number; plan: number }[];
@@ -207,8 +201,7 @@ export interface FunnelSnapshot {
   plan_browse: number;
   carts: number;
   checkouts: number;
-  orders: number;
-  installs: number;
+  orders: number;
   abandoned_contacted: number;
   recovered_orders: number;
 }
