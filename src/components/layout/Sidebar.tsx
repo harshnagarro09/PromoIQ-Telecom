@@ -5,7 +5,6 @@ import {
   BellRing,
   CalendarDays,
   Map as MapIcon,
-  Settings,
   SlidersHorizontal,
   Sparkles,
   type LucideIcon,
@@ -114,10 +113,6 @@ export function Sidebar() {
           </div>
         ))}
       </nav>
-
-      <div className="border-t border-white/10 px-2 py-3 xl:px-3">
-        <Item item={{ to: "/settings", label: "Settings", icon: Settings }} />
-      </div>
     </aside>
   );
 }
